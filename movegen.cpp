@@ -312,9 +312,6 @@ void generate_legal(Board& pos, MoveList& list) {
         int to = to_sq(m);
         int flags = flags_of(m);
 
-        Bitboard fromBB = 1ULL << from;
-        Bitboard toBB = 1ULL << to;
-
         Piece pc = pos.piece_at(from);
 
         // Double check: only king moves
@@ -381,6 +378,9 @@ void generate_legal(Board& pos, MoveList& list) {
             list.moves[list.size++] = m;
             continue;
         }
+
+        Bitboard fromBB = 1ULL << from;
+        Bitboard toBB = 1ULL << to;
 
         // If in check, non-king moves must resolve the check.
         if (inCheck && !(toBB & checkmask))
