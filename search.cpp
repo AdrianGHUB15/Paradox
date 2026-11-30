@@ -28,6 +28,7 @@ static int history[64][64];
 static int pvIdx = 0;
 static int pvLast = 0;
 static int multiPV = 1;
+static int nmpMinPly = 0;
 
 static constexpr int ASPIRATION_WINDOW = 25;
 
@@ -373,7 +374,7 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, Move pv[], int&
         return eval;
 
     // Null Move Pruning (NMP)
-    if (depth >= 3 && !PvNode && !rootNode && eval >= beta + 200) {
+    if (depth >= 3 && !PvNode && !rootNode && eval >= beta + 200 && ply >= nmpMinPly) {
         const int reduction = 4;
 
         State nullState;
@@ -389,8 +390,24 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, Move pv[], int&
         if (interrupted)
             return 0;
 
-        if (nullValue >= beta) {
-            return nullValue;
+        if (nullValue >= beta && !is_win(nullValue)) {
+            if (nmpMinPly || depth <= 15)
+                return nullValue;
+
+            nmpMinPly = ply + 3 * (depth - reduction) / 4;
+
+            Move verifPV[128];
+            int verifPV_len = 0;
+
+            int verif = negamax<NonPV>(pos, depth - reduction, ply, beta - 1, beta, verifPV, verifPV_len, !cutNode);
+
+            nmpMinPly = 0;
+
+            if (interrupted)
+                return 0;
+
+            if (verif >= beta)
+                return nullValue;
         }
     }
 
