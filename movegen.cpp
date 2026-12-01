@@ -312,7 +312,6 @@ void generate_legal(Board& pos, MoveList& list) {
         int flags = flags_of(m);
 
         Bitboard fromBB = 1ULL << from;
-        Bitboard toBB = 1ULL << to;
 
         bool kingMove = (from == ksq);
 
@@ -382,11 +381,18 @@ void generate_legal(Board& pos, MoveList& list) {
         }
 
         // If in check, non-king moves must resolve the check.
-        if (inCheck && !(toBB & checkmask))
-            continue;
+        if (inCheck) {
+            Bitboard toBB = 1ULL << to;
 
-        // Pinned piece
-        if (pinned & fromBB) {
+            if (!(toBB & checkmask))
+                continue;
+
+            if ((pinned & fromBB) && !(toBB & pinRay[from]))
+                continue;
+        }
+        else if (pinned & fromBB) {
+            Bitboard toBB = 1ULL << to;
+
             if (!(toBB & pinRay[from]))
                 continue;
         }
