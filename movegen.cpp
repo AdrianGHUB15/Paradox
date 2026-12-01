@@ -242,15 +242,14 @@ static void compute_pins_and_checkmask(
                 firstFriend = sq;
             }
             else if (themBB & bb) {
-                Piece p = pos.piece_at(sq);
                 bool diagDir = (d >= 4);
-                bool orthoDir = (d < 4);
 
-                bool slider =
-                    (diagDir && (p == BISHOP || p == QUEEN)) ||
-                    (orthoDir && (p == ROOK || p == QUEEN));
+                Bitboard sliders = diagDir
+                    ? (pos.pieceBB[them][BISHOP] | pos.pieceBB[them][QUEEN])
+                    : (pos.pieceBB[them][ROOK] | pos.pieceBB[them][QUEEN]);
 
-                if (!slider) break;
+                if (!(sliders & bb))
+                    break;
 
                 if (firstFriend == -1) {
                     checkers |= bb;
