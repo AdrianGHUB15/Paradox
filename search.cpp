@@ -312,6 +312,12 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, Move pv[], int&
     constexpr bool rootNode = nodeType == Root;
     const bool allNode = !(PvNode || cutNode);
 
+    bool hasNonPawnMaterial =
+        (pos.pieceBB[pos.stm][KNIGHT] |
+            pos.pieceBB[pos.stm][BISHOP] |
+            pos.pieceBB[pos.stm][ROOK] |
+            pos.pieceBB[pos.stm][QUEEN]) != 0;
+
     seldepth = std::max(seldepth, ply);
 
     pv_len = 0;
@@ -373,7 +379,7 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, Move pv[], int&
         return eval;
 
     // Null Move Pruning (NMP)
-    if (depth >= 3 && !PvNode && !rootNode && eval >= beta + 200) {
+    if (depth >= 3 && !PvNode && !rootNode && eval >= beta + 200 && hasNonPawnMaterial) {
         const int reduction = 4;
 
         State nullState;
