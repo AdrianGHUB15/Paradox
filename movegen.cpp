@@ -271,14 +271,7 @@ static void compute_pins_and_checkmask(
     if (checkers) {
         inCheck = true;
 
-        Bitboard tmp = checkers;
-        int cnt = 0;
-        while (tmp) {
-            pop_lsb(tmp);
-            ++cnt;
-        }
-        if (cnt > 1)
-            doubleCheck = true;
+        doubleCheck = popcount(checkers) > 1;
 
         if (!slidingChecker)
             checkmask &= checkers;
