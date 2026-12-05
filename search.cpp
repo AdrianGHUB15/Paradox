@@ -309,22 +309,22 @@ int qsearch(Board& pos, int alpha, int beta, int ply, int prevSq) {
         moveCount++;
 
         if (!is_loss(bestValue)) {
-
-            // Qsearch Late Move Pruning (LMP)
-            if (!givesCheck && to_sq(m) != prevSq && !is_loss(futilityBase) && moveCount > 2) {
-                continue;
-            }
-
             if (!capture)
                 continue;
 
             if (see(pos, m) < -50)
                 continue;
-
         }
 
         State st;
         pos.make_move(m, st);
+
+
+        // Qsearch Late Move Pruning (LMP)
+        if (!givesCheck && to_sq(m) != prevSq && !is_loss(futilityBase) && moveCount > 2) {
+            pos.unmake_move(st);
+            continue;
+        }
 
         int score = -qsearch<NonPV>(pos, -beta, -alpha, ply + 1, to_sq(m));
 
