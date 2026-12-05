@@ -304,7 +304,7 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
     return alpha;
 }
 template<NodeType nodeType>
-int negamax(Board& pos, int depth, int ply, int alpha, int beta, Move pv[], int& pv_len, bool cutNode) {
+int negamax(Board& pos, int depth, int ply, int alpha, int beta, Move pv[], int& pv_len, bool cutNode, Move excludedMove = 0) {
 
     int originalAlpha = alpha;
 
@@ -357,6 +357,20 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, Move pv[], int&
     Move ttMove = 0;
     int ttScore = 0;
 
+    int ttDepth = 0;
+    int ttStoredScore = 0;
+    TTFlag ttFlag = TT_UPPER;
+    Move ttStoredMove = 0;
+
+    bool ttPv = false;
+
+    bool ttHit = tt_get_entry(pos.hash, ttDepth, ttStoredScore, ttFlag, ttStoredMove, ttPv);
+
+    if (ttHit) {
+        ttStoredScore = tt_score_from_tt(ttStoredScore, ply);
+        ttMove = ttStoredMove;
+    }
+
     if (tt_probe(pos.hash, depth, ply, alpha, beta, ttScore, ttMove)) {
         if (ply != 0 && !PvNode)
             return ttScore;
@@ -364,6 +378,7 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, Move pv[], int&
 
     int eval = evaluate(pos);
     bool inCheck = in_check(pos, pos.stm);
+    bool ttCapture = ttMove != 0 && is_capture(ttMove);
 
     if (inCheck)
         goto moves_loop;
@@ -449,6 +464,9 @@ moves_loop:
     for (int i = 0; i < list.size; i++) {
         Move m = list.moves[i];
 
+        if (m == excludedMove)
+            continue;
+
         if (rootNode) {
             if (pvIdx > 0) {
                 bool alreadyUsed = false;
@@ -472,6 +490,42 @@ moves_loop:
         bool promotion = is_promo(m);
 
         uint64_t moveNodesStart = nodes;
+
+        int extension = 0;
+
+        // Singular Extension
+        if (!excludedMove && !rootNode && depth >= 6 && m == ttMove && ttHit
+            && ttDepth >= depth - 3 && (ttFlag & TT_LOWER) && !is_decisive(ttStoredScore)) {
+
+            int singularBeta = ttStoredScore - 2 * depth;
+
+            Move singularPV[128];
+            int singularPVLen = 0;
+
+            int singularScore = negamax<NonPV>(pos, depth / 2, ply, singularBeta - 1, singularBeta, singularPV, singularPVLen, true, ttMove);
+
+            if (interrupted)
+                return 0;
+
+            if (singularScore < singularBeta) {
+
+                int doubleMargin = -2 + 191 * PvNode - 161 * !ttCapture;
+                int tripleMargin = 70 + 267 * PvNode - 198 * !ttCapture + 79 * ttPv;
+
+                extension +=
+                    1
+                    + (singularScore < singularBeta - doubleMargin)
+                    + (singularScore < singularBeta - tripleMargin);
+            }
+
+            // Multi Cut Pruning
+            else if (singularScore >= beta && !is_decisive(singularScore))
+                return singularScore;
+
+            // Negative Extensions
+            else if (ttScore >= beta || cutNode)
+                extension = -3;
+        }
 
         State st;
         pos.make_move(m, st);
@@ -498,7 +552,6 @@ moves_loop:
 
         int score;
         int reduction = 0;
-        int extension = 0;
 
         if (isCheck)
             extension++;
@@ -597,14 +650,14 @@ moves_loop:
             break;
         }
     }
-    if (!interrupted) {
+    if (!interrupted && excludedMove == 0) {
 
         TTFlag flag;
 
         if (bestScore <= originalAlpha)
-            flag = TT_LOWER;
-        else if (bestScore >= beta)
             flag = TT_UPPER;
+        else if (bestScore >= beta)
+            flag = TT_LOWER;
         else
             flag = TT_EXACT;
 
@@ -613,7 +666,7 @@ moves_loop:
         if (pv_len > 0)
             bestMove = pv[0];
 
-        tt_store(pos.hash, depth, ply, bestScore, flag, bestMove);
+        tt_store(pos.hash, depth, ply, bestScore, flag, bestMove, PvNode);
     }
 
     return bestScore;

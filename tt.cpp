@@ -98,14 +98,14 @@ bool tt_probe(uint64_t key, int depth, int ply, int alpha, int beta, int& score,
         score = ttScore;
         return true;
 
-    case TT_LOWER:
+    case TT_UPPER:
         if (ttScore <= alpha) {
             score = ttScore;
             return true;
         }
         break;
 
-    case TT_UPPER:
+    case TT_LOWER:
         if (ttScore >= beta) {
             score = ttScore;
             return true;
@@ -116,7 +116,7 @@ bool tt_probe(uint64_t key, int depth, int ply, int alpha, int beta, int& score,
     return false;
 }
 
-void tt_store(uint64_t key, int depth, int ply, int score, TTFlag flag, Move bestMove) {
+void tt_store(uint64_t key, int depth, int ply, int score, TTFlag flag, Move bestMove, bool pv) {
 
     if (!TT || TTSize == 0)
         return;
@@ -131,6 +131,7 @@ void tt_store(uint64_t key, int depth, int ply, int score, TTFlag flag, Move bes
     entry.score = static_cast<int16_t>(score_to_tt(score, ply));
     entry.bestMove = bestMove;
     entry.flag = flag;
+    entry.pv = pv;
 }
 
 uint16_t tt_hashfull() {
@@ -146,4 +147,27 @@ uint16_t tt_hashfull() {
     }
 
     return static_cast<uint16_t>((used * 1000) / sample);
+}
+
+bool tt_get_entry(uint64_t key, int& depth, int& score, TTFlag& flag, Move& bestMove, bool& pv) {
+
+    if (!TT || TTSize == 0)
+        return false;
+
+    TTEntry& entry = TT[tt_index(key)];
+
+    if (entry.key != key)
+        return false;
+
+    depth = entry.depth;
+    score = entry.score;
+    flag = entry.flag;
+    bestMove = entry.bestMove;
+    pv = entry.pv;
+
+    return true;
+}
+
+int tt_score_from_tt(int score, int ply) {
+    return score_from_tt(score, ply);
 }
