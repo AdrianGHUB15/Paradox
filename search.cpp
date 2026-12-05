@@ -235,7 +235,7 @@ void print_info(int depth, int seldepth, int score, uint64_t ms,
 }
 
 template<NodeType nodeType>
-int qsearch(Board& pos, int alpha, int beta, int ply) {
+int qsearch(Board& pos, int alpha, int beta, int ply, int prevSq) {
 
     static_assert(nodeType != Root);
 
@@ -263,36 +263,72 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
         return 0;
     }
 
-    int standPat = evaluate(pos);
+    bool inCheck = in_check(pos, pos.stm);
 
-    if (standPat >= beta)
-        return beta;
+    int bestValue;
+    int futilityBase;
 
-    if (standPat > alpha)
-        alpha = standPat;
+    if (inCheck) {
+        bestValue = futilityBase = -VALUE_INFINITE;
+    }
+    else {
+        bestValue = evaluate(pos);
+
+        if (bestValue >= beta)
+            return beta;
+
+        if (bestValue > alpha)
+            alpha = bestValue;
+
+        futilityBase = bestValue + 400;
+    }
 
     MoveList list;
     generate_legal(pos, list);
+
+    if (list.size == 0)
+        return inCheck ? -MATE + ply : 0;
+
+    int moveCount = 0;
 
     for (int i = 0; i < list.size; i++) {
 
         Move m = list.moves[i];
 
-        if (!is_capture(m))
-            continue;
+        bool capture = is_capture(m);
+        bool promotion = is_promo(m);
 
-        if (see(pos, m) < -50)
-            continue;
+        bool givesCheck = pos.gives_check(m);
+
+        moveCount++;
+
+        if (!is_loss(bestValue)) {
+
+            // Qsearch Late Move Pruning (LMP)
+            if (!givesCheck && to_sq(m) != prevSq && !is_loss(futilityBase) && moveCount > 2) {
+                continue;
+            }
+
+            if (!capture)
+                continue;
+
+            if (see(pos, m) < -50)
+                continue;
+
+        }
 
         State st;
         pos.make_move(m, st);
 
-        int score = -qsearch<NonPV>(pos, -beta, -alpha, ply + 1);
+        int score = -qsearch<NonPV>(pos, -beta, -alpha, ply + 1, to_sq(m));
 
         pos.unmake_move(st);
 
         if (interrupted)
             return 0;
+
+        if (score > bestValue)
+            bestValue = score;
 
         if (score >= beta)
             return beta;
@@ -301,8 +337,9 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
             alpha = score;
     }
 
-    return alpha;
+    return bestValue;
 }
+
 template<NodeType nodeType>
 int negamax(Board& pos, int depth, int ply, int alpha, int beta, Move pv[], int& pv_len, bool cutNode) {
 
@@ -345,7 +382,7 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, Move pv[], int&
     }
 
     if (depth <= 0)
-        return qsearch<PvNode ? PV : NonPV>(pos, alpha, beta, ply);
+        return qsearch<PvNode ? PV : NonPV>(pos, alpha, beta, ply, -1);
 
     depth = std::min(depth, MAX_PLY - 1);
 
@@ -396,7 +433,7 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, Move pv[], int&
 
     // Razoring
     if (!PvNode && !rootNode && !is_decisive(alpha) && eval + 250 * depth <= alpha)
-        return qsearch<NonPV>(pos, alpha, beta, ply);
+        return qsearch<NonPV>(pos, alpha, beta, ply, -1);
    
 moves_loop:
 

@@ -49,6 +49,8 @@ public:
 
     inline bool square_attacked(int sq, Color by) const;
 
+    bool gives_check(Move m) const;
+
     void make_null_move(State& st);
     void unmake_null_move(const State& st);
 
@@ -376,6 +378,101 @@ inline bool Board::square_attacked(int sq, Color by) const {
     if (rook_attack(sq, occ) & (rooks | queens)) 
         return true;
     
+
+    return false;
+}
+
+inline bool Board::gives_check(Move m) const {
+
+    Color us = stm;
+    Color them = Color(us ^ 1);
+
+    int from = from_sq(m);
+    int to = to_sq(m);
+
+    Piece pc = piece_at(from);
+    if (pc == NO_PIECE)
+        return false;
+
+    Bitboard occ = occupiedBB;
+
+    // Remove the moving piece from its origin.
+    occ &= ~(1ULL << from);
+
+    // Remove the captured piece.
+    if (is_capture(m)) {
+        int capSq = is_ep(m)
+            ? (us == WHITE ? to - 8 : to + 8)
+            : to;
+
+        occ &= ~(1ULL << capSq);
+    }
+
+    // Add the moving piece at its destination.
+    occ |= 1ULL << to;
+
+    // Castling also moves the rook.
+    if (flags_of(m) == FLAG_CASTLING) {
+        int rookFrom = (to > from)
+            ? (us == WHITE ? 7 : 63)
+            : (us == WHITE ? 0 : 56);
+
+        int rookTo = (to > from)
+            ? (us == WHITE ? 5 : 61)
+            : (us == WHITE ? 3 : 59);
+
+        occ &= ~(1ULL << rookFrom);
+        occ |= 1ULL << rookTo;
+    }
+
+    int enemyKing = kingSq[them];
+
+    // Pawn attacks.
+    if (PAWN_ATTACKS[us ^ 1][enemyKing] &
+        (pc == PAWN ? (1ULL << to) : pieceBB[us][PAWN]))
+        return true;
+
+    // Knight attacks.
+    Bitboard knights = pieceBB[us][KNIGHT];
+    if (pc == KNIGHT) {
+        knights &= ~(1ULL << from);
+        knights |= 1ULL << to;
+    }
+    if (KNIGHT_ATTACKS[enemyKing] & knights)
+        return true;
+
+    // King attacks.
+    Bitboard kings = pieceBB[us][KING];
+    if (pc == KING) {
+        kings &= ~(1ULL << from);
+        kings |= 1ULL << to;
+    }
+    if (KING_ATTACKS[enemyKing] & kings)
+        return true;
+
+    // Sliding attacks.
+    Bitboard bishops = pieceBB[us][BISHOP];
+    Bitboard rooks = pieceBB[us][ROOK];
+    Bitboard queens = pieceBB[us][QUEEN];
+
+    if (pc == BISHOP) {
+        bishops &= ~(1ULL << from);
+        bishops |= 1ULL << to;
+    }
+    else if (pc == ROOK) {
+        rooks &= ~(1ULL << from);
+        rooks |= 1ULL << to;
+    }
+    else if (pc == QUEEN) {
+        queens &= ~(1ULL << from);
+        queens |= 1ULL << to;
+    }
+
+    if (bishop_attack(enemyKing, occ) & (bishops | queens))
+        return true;
+
+    if (rook_attack(enemyKing, occ) & (rooks | queens))
+        return true;
 
     return false;
 }
