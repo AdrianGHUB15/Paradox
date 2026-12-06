@@ -12,6 +12,7 @@ static bool gives_check(Board& pos, Move m) {
 static bool is_mate(Board& pos) {
     if (!in_check(pos, pos.stm))
         return false;
+
     MoveList list;
     generate_legal(pos, list);
     return list.size == 0;

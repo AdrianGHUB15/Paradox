@@ -1,6 +1,8 @@
 #pragma once
 
-class Board;  // forward declaration
+#include <cstdint>
+
+class Board;
 
 extern uint64_t ZP[2][6][64];
 extern uint64_t Z_CASTLE[16];

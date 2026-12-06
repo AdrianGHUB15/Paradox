@@ -142,10 +142,8 @@ uint16_t tt_hashfull() {
     size_t used   = 0;
 
     for (size_t i = 0; i < sample; ++i)
-    {
         if (TT[i].key != 0)
             ++used;
-    }
 
     return static_cast<uint16_t>((used * 1000) / sample);
 }

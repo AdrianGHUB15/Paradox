@@ -1,5 +1,7 @@
 #include "bitboard.h"
 
+#include <cstdint>
+
 // Global attack tables
 Bitboard KNIGHT_ATTACKS[64];
 Bitboard KING_ATTACKS[64];
@@ -76,6 +78,7 @@ static Bitboard pawn_from(Color c, int sq) {
     {
         if (f > 0)
             bb |= 1ULL << (nr * 8 + (f - 1));
+
         if (f < 7)
             bb |= 1ULL << (nr * 8 + (f + 1));
     }
@@ -264,10 +267,12 @@ void init_bitboards() {
         int rank = sq >> 3;
 
         passed_mask[WHITE][sq] = 0;
+
         for (int r = rank + 1; r < 8; ++r)
             passed_mask[WHITE][sq] |= (adjacent_files_mask[file] | file_mask[file]) & rank_mask[r];
 
         passed_mask[BLACK][sq] = 0;
+
         for (int r = rank - 1; r >= 0; --r)
             passed_mask[BLACK][sq] |= (adjacent_files_mask[file] | file_mask[file]) & rank_mask[r];
     }
@@ -282,10 +287,13 @@ Bitboard mask_rook(int sq) {
 
     for (int nr = r + 1; nr < 7; nr++)
         bb |= 1ULL << (nr * 8 + f);
+
     for (int nr = r - 1; nr > 0; nr--)
         bb |= 1ULL << (nr * 8 + f);
+
     for (int nf = f + 1; nf < 7; nf++)
         bb |= 1ULL << (r * 8 + nf);
+
     for (int nf = f - 1; nf > 0; nf--)
         bb |= 1ULL << (r * 8 + nf);
 

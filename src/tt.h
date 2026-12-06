@@ -3,6 +3,7 @@
 #include "move.h"
 
 #include <cstddef>
+#include <cstdint>
 
 enum TTFlag : uint8_t {
     TT_EXACT = 0,

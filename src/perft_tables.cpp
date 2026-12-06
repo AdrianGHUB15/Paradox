@@ -1,20 +1,22 @@
 #include "perft_tables.h"
 
+#include <string>
 #include <unordered_map>
 
 // FEN strings
 
 const char* FEN_STARTPOS = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-
-const char* FEN_1 = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
-
-const char* FEN_2 = "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1";
-
-const char* FEN_3 = "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1";
-
-const char* FEN_4 = "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8";
-
+const char* FEN_1        = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
+const char* FEN_2        = "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1";
+const char* FEN_3        = "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1";
+const char* FEN_4        = "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8";
 const char* FEN_5 = "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10";
+
+// ------------------------------------------------------------
+// STARTPOS tables
+// ------------------------------------------------------------
+
+//clang-format off
 
 // ------------------------------------------------------------
 // STARTPOS tables
@@ -59,12 +61,16 @@ const RefMoveList TABLE_STARTPOS_D6 = {
   {"f2f3", 4404141}, {"g2g3", 5346260}, {"h2h3", 4463070}, {"a2a4", 5363555}, {"b2b4", 5293555},
   {"c2c4", 5866666}, {"d2d4", 8879566}, {"e2e4", 9771632}, {"f2f4", 4890429}, {"g2g4", 5239875},
   {"h2h4", 5385554}, {"b1a3", 4856835}, {"b1c3", 5708064}, {"g1f3", 5723523}, {"g1h3", 4877234}};
+
+// go perft 7
 const RefMoveList TABLE_STARTPOS_D7 = {
   {"a2a3", 106743106}, {"b2b3", 133233975}, {"c2c3", 144074944}, {"d2d3", 227598692},
   {"e2e3", 306138410}, {"f2f3", 102021008}, {"g2g3", 135987651}, {"h2h3", 106678423},
   {"a2a4", 137077337}, {"b2b4", 134087476}, {"c2c4", 157756443}, {"d2d4", 269605599},
   {"e2e4", 309478263}, {"f2f4", 119614841}, {"g2g4", 130293018}, {"h2h4", 138495290},
   {"b1a3", 120142144}, {"b1c3", 148527161}, {"g1f3", 147678554}, {"g1h3", 120669525}};
+
+// go perft 8
 const RefMoveList TABLE_STARTPOS_D8 = {
   {"a2a3", 2863411653}, {"b2b3", 3579299617}, {"c2c3", 3806229124}, {"d2d3", 6093248619},
   {"e2e3", 8039390919}, {"f2f3", 2728615868}, {"g2g3", 3641432923}, {"h2h3", 2860408680},
@@ -74,7 +80,8 @@ const RefMoveList TABLE_STARTPOS_D8 = {
 
 
 // ------------------------------------------------------------
-// FEN 1 tables (r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1)
+// FEN 1 tables
+// r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1
 // ------------------------------------------------------------
 
 // go perft 1
@@ -149,8 +156,10 @@ const RefMoveList TABLE_FEN1_D6 = {
   {"f3g4", 189789456}, {"f3f5", 226135507}, {"f3h5", 197839051}, {"f3f6", 146338070},
   {"e1d1", 148612404}, {"e1f1", 139601450}, {"e1g1", 172063416}, {"e1c1", 148701308}};
 
+
 // ------------------------------------------------------------
-// FEN 2 tables (8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1)
+// FEN 2 tables
+// 8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1
 // ------------------------------------------------------------
 
 const RefMoveList TABLE_FEN2_D1 = {{"e2e3", 1}, {"g2g3", 1}, {"a5a6", 1}, {"e2e4", 1}, {"g2g4", 1},
@@ -180,6 +189,7 @@ const RefMoveList TABLE_FEN2_D6 = {
   {"e2e3", 745505},  {"g2g3", 271220}, {"a5a6", 968724}, {"e2e4", 597519}, {"g2g4", 892781},
   {"b4b1", 1160678}, {"b4b2", 818501}, {"b4b3", 941129}, {"b4a4", 745667}, {"b4c4", 1027199},
   {"b4d4", 957108},  {"b4e4", 860971}, {"b4f4", 174919}, {"a5a4", 868162}};
+
 const RefMoveList TABLE_FEN2_D7 = {{"e2e3", 11427551}, {"g2g3", 4190119},  {"a5a6", 16022983},
                                    {"e2e4", 8853383},  {"g2g4", 13629805}, {"b4b1", 19481757},
                                    {"b4b2", 12755330}, {"b4b3", 15482610}, {"b4a4", 11996400},
@@ -191,8 +201,11 @@ const RefMoveList TABLE_FEN2_D8 = {{"e2e3", 193737630}, {"g2g3", 76036362},  {"a
                                    {"b4b2", 220200673}, {"b4b3", 255227951}, {"b4a4", 203399342},
                                    {"b4c4", 289779152}, {"b4d4", 266036026}, {"b4e4", 232884804},
                                    {"b4f4", 50536497},  {"a5a4", 239427816}};
+
+
 // ------------------------------------------------------------
-// FEN 3 tables (r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1)
+// FEN 3 tables
+// r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1
 // ------------------------------------------------------------
 
 const RefMoveList TABLE_FEN3_D1 = {{"c4c5", 1}, {"d2d4", 1}, {"f3d4", 1},
@@ -212,11 +225,15 @@ const RefMoveList TABLE_FEN3_D5 = {{"c4c5", 2145218}, {"d2d4", 2816009}, {"f3d4"
 
 const RefMoveList TABLE_FEN3_D6 = {{"c4c5", 92063670}, {"d2d4", 124002076}, {"f3d4", 129579089},
                                    {"b4c5", 87986826}, {"f1f2", 123078367}, {"g1h1", 149335005}};
+
 const RefMoveList TABLE_FEN3_D7 = {{"c4c5", 3409832969}, {"d2d4", 4928363868},
                                    {"f3d4", 5092346265}, {"b4c5", 3227348274},
                                    {"f1f2", 4558995210}, {"g1h1", 5992804777}};
+
+
 // ------------------------------------------------------------
-// FEN 4 tables (rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8)
+// FEN 4 tables
+// rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8
 // ------------------------------------------------------------
 
 const RefMoveList TABLE_FEN4_D1 = {
@@ -284,8 +301,10 @@ const RefMoveList TABLE_FEN4_D6 = {
   {"d1d3", 94712494},  {"d1d4", 96299154},  {"d1d5", 91942077},  {"d1d6", 68099785},
   {"e1f1", 74728606},  {"e1d2", 35855286},  {"e1f2", 49646021},  {"e1g1", 67718118}};
 
+
 // ------------------------------------------------------------
-// FEN 5 tables (r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10)
+// FEN 5 tables
+// r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10
 // ------------------------------------------------------------
 
 const RefMoveList TABLE_FEN5_D1 = {
@@ -353,6 +372,8 @@ const RefMoveList TABLE_FEN5_D6 = {
   {"a1a2", 133922153}, {"f1b1", 146897544}, {"f1c1", 152755851}, {"f1d1", 159584922},
   {"f1e1", 159122939}, {"e2d1", 140617699}, {"e2e1", 146804426}, {"e2d2", 166188430},
   {"e2e3", 170109488}, {"g1h1", 185814143}};
+
+// clang-format on
 
 // ------------------------------------------------------------
 // FEN-aware lookup

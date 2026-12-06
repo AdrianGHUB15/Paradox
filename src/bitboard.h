@@ -2,6 +2,8 @@
 
 #include "types.h"
 
+#include <cstdint>
+
 typedef uint64_t Bitboard;
 
 // Portable bit operations
@@ -21,7 +23,6 @@ inline int pop_lsb(Bitboard& b) {
 }
 
 inline int popcount64(uint64_t b) { return int(__builtin_popcountll(b)); }
-
 inline int popcount(uint64_t b) { return popcount64(b); }
 
 // Non‑sliding attack tables

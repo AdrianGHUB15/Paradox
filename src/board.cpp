@@ -1,6 +1,9 @@
 #include "board.h"
 
+#include <cctype>
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 Board::Board() {
     std::memset(pieceBB, 0, sizeof(pieceBB));
@@ -68,6 +71,7 @@ Color Board::color_at(int sq) const {
 
     if (colorBB[WHITE] & b)
         return WHITE;
+
     if (colorBB[BLACK] & b)
         return BLACK;
 

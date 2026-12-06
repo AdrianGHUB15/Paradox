@@ -1,5 +1,7 @@
 #include "see.h"
 
+#include <algorithm>
+
 static inline int see_value(Piece p) {
     static const int val[6] = {100, 300, 300, 500, 900, 20000};
     return val[p];
@@ -36,9 +38,7 @@ int see(const Board& pos, Move m) {
         victim    = pos.piece_at(capSq);
     }
     else
-    {
         victim = pos.piece_at(to);
-    }
 
     if (victim == NO_PIECE)
         return 0;
@@ -62,6 +62,7 @@ int see(const Board& pos, Move m) {
         side = Color(side ^ 1);
 
         Bitboard atk = attackers_to(pos, to, occ, side) & occ;
+
         if (!atk)
             break;
 

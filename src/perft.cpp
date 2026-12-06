@@ -3,7 +3,10 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
+#include <string>
 #include <unordered_map>
+#include <vector>
 
 // Move ordering for printing
 static int move_sort_key(const Board& pos, Move m) {
@@ -84,14 +87,19 @@ std::string board_to_fen(const Board& pos) {
     fen += (pos.stm == WHITE ? " w " : " b ");
 
     std::string c = "";
+
     if (pos.castling & 1)
         c += 'K';
+
     if (pos.castling & 2)
         c += 'Q';
+
     if (pos.castling & 4)
         c += 'k';
+
     if (pos.castling & 8)
         c += 'q';
+
     fen += (c.empty() ? "-" : c);
     fen += ' ';
 

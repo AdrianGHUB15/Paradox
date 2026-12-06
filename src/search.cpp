@@ -8,12 +8,14 @@
 #include <cassert>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <iostream>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
-uint64_t nodes      = 0;
-uint64_t NODE_LIMIT = 0;
+uint64_t nodes = 0, NODE_LIMIT = 0;
 
 uint32_t nodes_printing = 50000000ULL;
 
@@ -25,21 +27,19 @@ static Move killers[128][2];
 static int captureHistory[6][64][6];
 static int history[64][64];
 
-static int pvIdx   = 0;
-static int pvLast  = 0;
-static int multiPV = 1;
+constexpr int MAX_PLY = 128;
+
+static Move pvTable[MAX_PLY][MAX_PLY];
+static int  pvLength[MAX_PLY];
+
+static int pvIdx, pvLast, multiPV = 1;
 
 static constexpr int ASPIRATION_WINDOW = 25;
 
-constexpr int MAX_PLY = 128;
-
-int finalPV_len = 0;
-int finalScore  = 0;
-
+int finalPV_len   = 0;
+int finalScore    = 0;
 int currentPV_len = 0;
 int currentScore  = 0;
-
-int VALUE_INFINITE = MATE + 1;
 
 int seldepth        = 0;
 int currentSeldepth = 0;
@@ -49,20 +49,16 @@ int rootDepth          = 0;
 int TIME_LIMIT_MS      = 0;
 int SOFT_TIME_LIMIT_MS = 0;
 
-bool stopRequested  = false;
-bool infiniteSearch = false;
-bool interrupted    = false;
-bool showCurrMove   = true;
-bool MoreInfo       = false;
+int VALUE_INFINITE = MATE + 1;
+
+bool stopRequested, infiniteSearch, interrupted, MoreInfo, showCurrMove = true;
 
 struct RootMove {
     Move move = 0;
     Move pv[128]{};
 
-    int      score    = -VALUE_INFINITE;
-    int      pv_len   = 0;
-    int      seldepth = 0;
-    uint64_t effort   = 0;
+    int      pv_len = 0, seldepth = 0, score = -VALUE_INFINITE;
+    uint64_t effort = 0;
 };
 
 enum NodeType {
@@ -105,6 +101,19 @@ static constexpr int PieceValue[6] = {
   900,   // queen
   20000  // king
 };
+
+
+static void print_search_result(bool enabled, int score, int alpha, int beta) {
+    if (!enabled)
+        return;
+
+    if (score <= alpha)
+        std::cout << " result: fail low\n";
+    else if (score >= beta)
+        std::cout << " result: fail high\n";
+    else
+        std::cout << " result: exact\n";
+}
 
 void update_history(Move m, int bonus) {
     int from = from_sq(m);
@@ -199,21 +208,16 @@ void print_info(int         depth,
     };
 
     printf("info depth %d seldepth %d", depth, seldepth);
-
     printf(" multipv %d", multipvIndex);
 
     if (is_mate(score))
-    {
         printf(" score mate %d", score_to_mate(score));
-    }
+
     else if (is_mated(score))
-    {
         printf(" score mate -%d", score_to_mate(score));
-    }
+
     else
-    {
         printf(" score cp %d", score);
-    }
 
     if (bound != nullptr && nodes > nodes_printing)
         printf(" %s", bound);
@@ -306,8 +310,7 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
     return alpha;
 }
 template<NodeType nodeType>
-int negamax(
-  Board& pos, int depth, int ply, int alpha, int beta, Move pv[], int& pv_len, bool cutNode) {
+int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
 
     int originalAlpha = alpha;
 
@@ -317,7 +320,7 @@ int negamax(
 
     seldepth = std::max(seldepth, ply);
 
-    pv_len = 0;
+    pvLength[ply] = ply;
 
     if (pos.is_repetition() && ply > 0)
         return 0;
@@ -354,6 +357,9 @@ int negamax(
     if (depth <= 0)
         return qsearch<PvNode ? PV : NonPV>(pos, alpha, beta, ply);
 
+    if (ply >= MAX_PLY - 1)
+        return evaluate(pos);
+
     depth = std::min(depth, MAX_PLY - 1);
 
     assert(-VALUE_INFINITE <= alpha && alpha < beta && beta <= VALUE_INFINITE);
@@ -388,11 +394,8 @@ int negamax(
         State nullState;
         pos.make_null_move(nullState);
 
-        Move nullPV[128];
-        int  nullPV_len = 0;
-
-        int nullValue = -negamax<NonPV>(pos, depth - reduction, ply + 1, -beta, -beta + 1, nullPV,
-                                        nullPV_len, !cutNode);
+        int nullValue =
+          -negamax<NonPV>(pos, depth - reduction, ply + 1, -beta, -beta + 1, !cutNode);
 
         pos.unmake_null_move(nullState);
 
@@ -400,9 +403,7 @@ int negamax(
             return 0;
 
         if (nullValue >= beta)
-        {
             return nullValue;
-        }
     }
 
     // Razoring
@@ -418,7 +419,7 @@ moves_loop:
 
     if (list.size == 0)
     {
-        pv_len = 0;
+        pvLength[ply] = ply;
         if (in_check(pos, pos.stm))
             return -MATE + ply;
 
@@ -433,7 +434,6 @@ moves_loop:
 
             if (list.moves[i] == ttMove)
             {
-
                 std::swap(list.moves[0], list.moves[i]);
                 break;
             }
@@ -451,12 +451,9 @@ moves_loop:
         return move_score(pos, a, ply) > move_score(pos, b, ply);
     });
 
-    Move childPV[128];
     Move quietMoves[256];
 
-    int quietMoveCount = 0;
-    int childPV_len    = 0;
-    int moveCount      = 0;
+    int quietMoveCount = 0, moveCount = 0;
 
     for (int i = 0; i < list.size; i++)
     {
@@ -481,9 +478,7 @@ moves_loop:
                     continue;
             }
         }
-
-        Move ParentMove     = m;
-        int  ParentCurrMove = i + 1;
+        Move ParentMove = m;
 
         bool capture   = is_capture(m);
         bool promotion = is_promo(m);
@@ -493,8 +488,9 @@ moves_loop:
         State st;
         pos.make_move(m, st);
 
-        bool isCheck = in_check(pos, pos.stm);
-        bool quiet   = !capture && !promotion && !isCheck;
+        bool isCheck  = in_check(pos, pos.stm);
+        bool quiet    = !capture && !promotion && !isCheck;
+        bool CanPrint = showCurrMove && rootNode && nodes > nodes_printing && MoreInfo;
 
         // History Pruning
         if (!PvNode && !rootNode && !isCheck && depth <= 4 && moveCount > 1 && quiet
@@ -517,9 +513,11 @@ moves_loop:
 
         ++moveCount;
 
-        int score;
         int reduction = 0;
         int extension = 0;
+        int newDepth  = 0;
+        int fullDepth = 0;
+        int score     = 0;
 
         if (isCheck)
             extension++;
@@ -535,41 +533,56 @@ moves_loop:
             reduction = std::max(reduction, 0);
         }
 
+        fullDepth = depth - 1 + extension;
+        newDepth  = fullDepth - reduction;
+
         if (showCurrMove && rootNode && nodes > nodes_printing)
         {
-            if (MoreInfo)
-                std::cout << "info root depth " << rootDepth;
+            if (CanPrint)
+                std::cout << "info rootDepth " << rootDepth << " depth " << depth;
+            else
+                std::cout << "info depth " << depth;
 
-            std::cout << "info depth " << depth;
-
-            if (MoreInfo)
-                std::cout << " search depth " << depth + extension - reduction;
-
-            std::cout << " currmove " << move_to_string(ParentMove) << " currmovenumber "
-                      << ParentCurrMove << " nodes " << nodes << '\n';
+            std::cout << " currmove " << move_to_string(ParentMove) << " currmovenumber " << i + 1
+                      << " nodes " << nodes;
         }
 
         if (moveCount == 1 && PvNode)
         {
-            score = -negamax<PV>(pos, depth - 1 + extension, ply + 1, -beta, -alpha, childPV,
-                                 childPV_len, false);
+            if (CanPrint)
+                std::cout << " searching at depth " << fullDepth + 1;
+
+            score = -negamax<PV>(pos, fullDepth, ply + 1, -beta, -alpha, false);
+            print_search_result(CanPrint, score, alpha, beta);
         }
         else
         {
+            if (CanPrint)
+                std::cout << " searching at depth " << newDepth + 1;
+
             // Later moves: reduced-depth scout search.
-            score = -negamax<NonPV>(pos, depth - 1 - reduction + extension, ply + 1, -alpha - 1,
-                                    -alpha, childPV, childPV_len, !cutNode);
+            score = -negamax<NonPV>(pos, newDepth, ply + 1, -alpha - 1, -alpha, !cutNode);
+            print_search_result(CanPrint, score, alpha, alpha + 1);
 
             if (!interrupted && reduction > 0 && score > alpha)
             {
-                score = -negamax<NonPV>(pos, depth - 1 + extension, ply + 1, -alpha - 1, -alpha,
-                                        childPV, childPV_len, !cutNode);
+                if (CanPrint)
+                    std::cout << "info re-searching " << move_to_string(ParentMove) << " at depth "
+                              << fullDepth + 1 << " nodes " << nodes;
+
+                score = -negamax<NonPV>(pos, fullDepth, ply + 1, -alpha - 1, -alpha, !cutNode);
+                print_search_result(CanPrint, score, alpha, alpha + 1);
             }
 
             if (!interrupted && score > alpha && score < beta && PvNode)
             {
-                score = -negamax<PV>(pos, depth - 1 + extension, ply + 1, -beta, -alpha, childPV,
-                                     childPV_len, false);
+
+                if (CanPrint)
+                    std::cout << "info re-searching " << move_to_string(ParentMove) << " at depth "
+                              << fullDepth << " nodes " << nodes;
+
+                score = -negamax<PV>(pos, fullDepth, ply + 1, -beta, -alpha, false);
+                print_search_result(CanPrint, score, alpha, beta);
             }
         }
 
@@ -585,23 +598,22 @@ moves_loop:
         {
             bestScore = score;
 
-            pv[0] = m;
-            for (int j = 0; j < childPV_len; j++)
-                pv[j + 1] = childPV[j];
+            pvTable[ply][ply] = m;
 
-            pv_len = childPV_len + 1;
+            for (int j = ply + 1; j < pvLength[ply + 1]; j++)
+                pvTable[ply][j] = pvTable[ply + 1][j];
+
+            pvLength[ply] = pvLength[ply + 1];
 
             if (rootNode)
             {
                 rootMoves[pvIdx].move  = m;
                 rootMoves[pvIdx].score = score;
 
-                rootMoves[pvIdx].pv[0] = m;
+                rootMoves[pvIdx].pv_len = pvLength[ply];
 
-                for (int j = 0; j < childPV_len; j++)
-                    rootMoves[pvIdx].pv[j + 1] = childPV[j];
-
-                rootMoves[pvIdx].pv_len = childPV_len + 1;
+                for (int j = 0; j < pvLength[ply]; j++)
+                    rootMoves[pvIdx].pv[j] = pvTable[ply][j];
             }
         }
 
@@ -613,9 +625,8 @@ moves_loop:
             int bonus = std::min(2048, depth * depth * 16);
 
             if (capture)
-            {
                 update_capture_history(pos, m, depth);
-            }
+
             else
             {
                 update_history(m, bonus);
@@ -625,10 +636,8 @@ moves_loop:
             }
 
             for (int j = 0; j < quietMoveCount; j++)
-            {
                 if (quietMoves[j] != m)
                     update_history(quietMoves[j], -bonus);
-            }
 
             break;
         }
@@ -640,15 +649,17 @@ moves_loop:
 
         if (bestScore <= originalAlpha)
             flag = TT_LOWER;
+
         else if (bestScore >= beta)
             flag = TT_UPPER;
+
         else
             flag = TT_EXACT;
 
         Move bestMove = 0;
 
-        if (pv_len > 0)
-            bestMove = pv[0];
+        if (pvLength[ply] > ply)
+            bestMove = pvTable[ply][ply];
 
         tt_store(pos.hash, depth, ply, bestScore, flag, bestMove);
     }
@@ -710,9 +721,7 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
         TIME_LIMIT_MS      = maximumTime;
     }
     else
-    {
         infiniteSearch = true;
-    }
 
     startTime = std::chrono::steady_clock::now();
 
@@ -746,9 +755,6 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
     }
 
     Move bestMove = 0;
-    Move pv[128];
-
-    int pv_len = 0;
 
     // Cumulative across the whole iterative deepening run, so that the
     // reported nodes/nps and the elapsed time refer to the same interval.
@@ -802,7 +808,7 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
             {
                 seldepth = 0;
 
-                score = negamax<Root>(pos, rootDepth, 0, alpha, beta, pv, pv_len, false);
+                score = negamax<Root>(pos, rootDepth, 0, alpha, beta, false);
 
                 if (interrupted)
                     break;
@@ -810,10 +816,8 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
                 if (score <= alpha)
                 {
                     if (nodes > nodes_printing)
-                    {
                         print_info(rootDepth, seldepth, score, elapsed_ms(), nodes, update_nps(),
-                                   tt_hashfull(), pv, pv_len, "upperbound", pvIdx + 1);
-                    }
+                                   tt_hashfull(), pvTable[0], pvLength[0], "upperbound", pvIdx + 1);
 
                     alpha = std::max(-VALUE_INFINITE, alpha - window);
                     window *= 2;
@@ -821,18 +825,14 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
                 else if (score >= beta)
                 {
                     if (nodes > nodes_printing)
-                    {
                         print_info(rootDepth, seldepth, score, elapsed_ms(), nodes, update_nps(),
-                                   tt_hashfull(), pv, pv_len, "lowerbound", pvIdx + 1);
-                    }
+                                   tt_hashfull(), pvTable[0], pvLength[0], "lowerbound", pvIdx + 1);
 
                     beta = std::min(VALUE_INFINITE, beta + window);
                     window *= 2;
                 }
                 else
-                {
                     break;
-                }
             }
 
             if (interrupted)
@@ -865,15 +865,12 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
                 finalPV[i] = rootMoves[0].pv[i];
 
             for (int i = 0; i <= pvLast; i++)
-            {
                 print_info(rootDepth, rootMoves[i].seldepth, rootMoves[i].score, ms, nodes, nps,
                            tt_hashfull(), rootMoves[i].pv, rootMoves[i].pv_len, nullptr, i + 1);
-            }
 
             // --- ADAPTIVE TIME MANAGEMENT ---
             if (timeManaged && !limits.movetime && SOFT_TIME_LIMIT_MS > 0 && finalPV_len > 0)
             {
-
                 int elapsed = std::max(1, int(elapsed_ms()));
 
                 Move currentBestMove = rootMoves[0].move;
@@ -973,7 +970,6 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
         uint64_t nps = update_nps();
 
         std::cout << "info string bench summary: " << nodes << " nodes " << nps << " nps\n";
-
         std::cout << "bench: " << ms << " ms " << nodes << " nodes " << nps << " nps" << std::endl;
     }
 

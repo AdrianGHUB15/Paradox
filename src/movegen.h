@@ -8,7 +8,7 @@ struct MoveList {
     int  size;
 
     MoveList() :
-        size(0) {}
+        size(0) { }
 };
 
 // Pseudo-legal moves (no king safety)

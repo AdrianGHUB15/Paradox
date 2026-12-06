@@ -51,6 +51,7 @@ void generate_pseudo(const Board& pos, MoveList& list) {
 
                 // Double push
                 Bitboard dbl = PAWN_PUSH2[us][from];
+
                 if (dbl && !(occ & dbl))
                     list.moves[list.size++] = make_move(from, to + push, PROMO_NONE, FLAG_DBL_PUSH);
             }
@@ -74,9 +75,7 @@ void generate_pseudo(const Board& pos, MoveList& list) {
                     list.moves[list.size++] = make_move(from, capL, PROMO_N, FLAG_CAPTURE);
                 }
                 else
-                {
                     list.moves[list.size++] = make_move(from, capL, PROMO_NONE, FLAG_CAPTURE);
-                }
             }
             if (capL == pos.epSquare)
                 list.moves[list.size++] = make_move(from, capL, PROMO_NONE, FLAG_ENPASSANT);
@@ -96,9 +95,7 @@ void generate_pseudo(const Board& pos, MoveList& list) {
                     list.moves[list.size++] = make_move(from, capR, PROMO_N, FLAG_CAPTURE);
                 }
                 else
-                {
                     list.moves[list.size++] = make_move(from, capR, PROMO_NONE, FLAG_CAPTURE);
-                }
             }
             if (capR == pos.epSquare)
                 list.moves[list.size++] = make_move(from, capR, PROMO_NONE, FLAG_ENPASSANT);
@@ -111,6 +108,7 @@ void generate_pseudo(const Board& pos, MoveList& list) {
     {
         int      from  = pop_lsb(knights);
         Bitboard moves = KNIGHT_ATTACKS[from] & ~usBB;
+
         while (moves)
         {
             int to                  = pop_lsb(moves);
@@ -122,6 +120,7 @@ void generate_pseudo(const Board& pos, MoveList& list) {
     // King
     int      ksq = pos.kingSq[us];
     Bitboard km  = KING_ATTACKS[ksq] & ~usBB;
+
     while (km)
     {
         int to                  = pop_lsb(km);
@@ -133,34 +132,28 @@ void generate_pseudo(const Board& pos, MoveList& list) {
     if (us == WHITE)
     {
         if ((pos.castling & CASTLE_WK) && !(occ & ((1ULL << 5) | (1ULL << 6))))
-        {
             list.moves[list.size++] = make_move(4, 6, PROMO_NONE, FLAG_CASTLING);
-        }
 
         if ((pos.castling & CASTLE_WQ) && !(occ & ((1ULL << 1) | (1ULL << 2) | (1ULL << 3))))
-        {
             list.moves[list.size++] = make_move(4, 2, PROMO_NONE, FLAG_CASTLING);
-        }
     }
     else
     {
         if ((pos.castling & CASTLE_BK) && !(occ & ((1ULL << 61) | (1ULL << 62))))
-        {
             list.moves[list.size++] = make_move(60, 62, PROMO_NONE, FLAG_CASTLING);
-        }
 
         if ((pos.castling & CASTLE_BQ) && !(occ & ((1ULL << 57) | (1ULL << 58) | (1ULL << 59))))
-        {
             list.moves[list.size++] = make_move(60, 58, PROMO_NONE, FLAG_CASTLING);
-        }
     }
 
     // Bishops
     Bitboard bishops = pos.pieceBB[us][BISHOP];
+
     while (bishops)
     {
         int      from  = pop_lsb(bishops);
         Bitboard moves = bishop_attack(from, occ) & ~usBB;
+
         while (moves)
         {
             int to                  = pop_lsb(moves);
@@ -171,10 +164,12 @@ void generate_pseudo(const Board& pos, MoveList& list) {
 
     // Rooks
     Bitboard rooks = pos.pieceBB[us][ROOK];
+
     while (rooks)
     {
         int      from  = pop_lsb(rooks);
         Bitboard moves = rook_attack(from, occ) & ~usBB;
+
         while (moves)
         {
             int to                  = pop_lsb(moves);
@@ -185,10 +180,12 @@ void generate_pseudo(const Board& pos, MoveList& list) {
 
     // Queens
     Bitboard queens = pos.pieceBB[us][QUEEN];
+
     while (queens)
     {
         int      from  = pop_lsb(queens);
         Bitboard moves = queen_attack(from, occ) & ~usBB;
+
         while (moves)
         {
             int to                  = pop_lsb(moves);
@@ -225,18 +222,21 @@ static void compute_pins_and_checkmask(const Board& pos,
     Bitboard enemyPawns = pos.pieceBB[them][PAWN];
     Bitboard pawnAtk    = PAWN_ATTACKS[them ^ 1][ksq];
     Bitboard pawnChk    = pawnAtk & enemyPawns;
+
     if (pawnChk)
         checkers |= pawnChk;
 
     // Knight checks
     Bitboard enemyKnights = pos.pieceBB[them][KNIGHT];
     Bitboard knightChk    = KNIGHT_ATTACKS[ksq] & enemyKnights;
+
     if (knightChk)
         checkers |= knightChk;
 
     // King adjacency
     Bitboard enemyKing = pos.pieceBB[them][KING];
     Bitboard kingChk   = KING_ATTACKS[ksq] & enemyKing;
+
     if (kingChk)
         checkers |= kingChk;
 
@@ -294,8 +294,7 @@ static void compute_pins_and_checkmask(const Board& pos,
 
     if (checkers)
     {
-        inCheck = true;
-
+        inCheck     = true;
         doubleCheck = popcount(checkers) > 1;
 
         if (!slidingChecker)

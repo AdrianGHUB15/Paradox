@@ -2,6 +2,7 @@
 #include "tt.h"
 
 #include <chrono>
+#include <cstdint>
 #include <iostream>
 
 extern uint64_t nodes;

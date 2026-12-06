@@ -2,7 +2,8 @@
 
 #include "move.h"
 
-#include <string>
+#include <cstddef>
+#include <cstdint>
 
 struct SearchLimits {
     int    depth             = 0;

@@ -1,15 +1,16 @@
 ﻿#define _CRT_SECURE_NO_WARNINGS
 
-#include <iostream>
-#include <sstream>
+#include "eval.h"
+#include "movegen.h"
+#include "search.h"
+#include "tt.h"
+
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
+#include <iostream>
+#include <sstream>
 #include <string>
-
-#include "movegen.h"
-#include "tt.h"
-#include "search.h"
-#include "eval.h"
 
 static Board g_board;
 static int   g_multiPV = 1;
@@ -126,9 +127,7 @@ static void cmd_setoption(const std::string& line) {
     std::getline(iss, value);
 
     while (!value.empty() && (value[0] == ' ' || value[0] == '\t'))
-    {
         value.erase(value.begin());
-    }
 
     if (equals_ignore_case(name, "Hash"))
     {
@@ -207,8 +206,8 @@ static void cmd_position(const std::string& line) {
             ++fenPos;
 
         size_t      movesPos = line.find(" moves", fenPos);
-        std::string fen      = (movesPos == std::string::npos ? line.substr(fenPos)
-                                                              : line.substr(fenPos, movesPos - fenPos));
+        std::string fen = (movesPos == std::string::npos ? line.substr(fenPos)
+                                                         : line.substr(fenPos, movesPos - fenPos));
 
         g_board.set_fen(fen.c_str());
 
@@ -260,20 +259,28 @@ static void cmd_go(const std::string& line) {
     {
         if (tok == "depth")
             iss >> limits.depth;
+
         else if (tok == "movetime")
             iss >> limits.movetime;
+
         else if (tok == "wtime")
             iss >> limits.wtime;
+
         else if (tok == "btime")
             iss >> limits.btime;
+
         else if (tok == "winc")
             iss >> limits.winc;
+
         else if (tok == "binc")
             iss >> limits.binc;
+
         else if (tok == "nodes")
             iss >> limits.nodes;
+
         else if (tok == "infinite")
             limits.infinite = true;
+
         else if (tok == "movestogo")
         {
             iss >> limits.movestogo;

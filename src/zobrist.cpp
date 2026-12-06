@@ -1,4 +1,5 @@
 #include "board.h"
+
 #include <random>
 
 uint64_t ZP[2][6][64];

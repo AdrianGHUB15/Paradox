@@ -39,7 +39,6 @@ class Board {
     uint64_t repHistory[1024];
     int      repLen = 0;
 
-   public:
     Board();
 
     void set_fen(const char* fen);
@@ -140,6 +139,7 @@ inline bool Board::make_move(Move m, State& st) {
     Color them = Color(us ^ 1);
 
     Piece pc = piece_at(from);
+
     if (pc == NO_PIECE)
         return false;
 
@@ -155,53 +155,39 @@ inline bool Board::make_move(Move m, State& st) {
             if (to == 6)
             {  // e1->g1
                 if (!(castling & CASTLE_WK))
-                {
                     return false;
-                }
+
                 if (in_check(*this, WHITE))
-                {
                     return false;
-                }
+
                 if (square_attacked(5, BLACK))
-                {
                     return false;
-                }
+
                 if (square_attacked(6, BLACK))
-                {
                     return false;
-                }
+
                 if (!(pieceBB[WHITE][ROOK] & (1ULL << 7)))
-                {
                     return false;
-                }
             }
             else if (to == 2)
             {  // e1->c1
                 if (!(castling & CASTLE_WQ))
-                {
                     return false;
-                }
+
                 if (in_check(*this, WHITE))
-                {
                     return false;
-                }
+
                 if (square_attacked(3, BLACK))
-                {
                     return false;
-                }
+
                 if (square_attacked(2, BLACK))
-                {
                     return false;
-                }
+
                 if (!(pieceBB[WHITE][ROOK] & (1ULL << 0)))
-                {
                     return false;
-                }
             }
             else
-            {
                 return false;
-            }
         }
         // Black
         else
@@ -209,53 +195,39 @@ inline bool Board::make_move(Move m, State& st) {
             if (to == 62)
             {  // e8->g8
                 if (!(castling & CASTLE_BK))
-                {
                     return false;
-                }
+
                 if (in_check(*this, BLACK))
-                {
                     return false;
-                }
+
                 if (square_attacked(61, WHITE))
-                {
                     return false;
-                }
+
                 if (square_attacked(62, WHITE))
-                {
                     return false;
-                }
+
                 if (!(pieceBB[BLACK][ROOK] & (1ULL << 63)))
-                {
                     return false;
-                }
             }
             else if (to == 58)
             {  // e8->c8
                 if (!(castling & CASTLE_BQ))
-                {
                     return false;
-                }
+
                 if (in_check(*this, BLACK))
-                {
                     return false;
-                }
+
                 if (square_attacked(59, WHITE))
-                {
                     return false;
-                }
+
                 if (square_attacked(58, WHITE))
-                {
                     return false;
-                }
+
                 if (!(pieceBB[BLACK][ROOK] & (1ULL << 56)))
-                {
                     return false;
-                }
             }
             else
-            {
                 return false;
-            }
         }
     }
 
@@ -288,19 +260,22 @@ inline bool Board::make_move(Move m, State& st) {
             occupiedBB &= ~capBB;
             hash ^= ZP[them][cap][capSq];
 
-            // captured rook → update castling rights
+            // captured rook -> update castling rights
             if (capSq == 0)
                 castling &= ~2;
+
             if (capSq == 7)
                 castling &= ~1;
+
             if (capSq == 56)
                 castling &= ~8;
+
             if (capSq == 63)
                 castling &= ~4;
         }
     }
 
-    // king or rook moved → remove castling rights
+    // king or rook moved -> remove castling rights
     if (pc == KING)
     {
         if (us == WHITE)
@@ -312,10 +287,13 @@ inline bool Board::make_move(Move m, State& st) {
     {
         if (from == 0)
             castling &= ~2;
+
         if (from == 7)
             castling &= ~1;
+
         if (from == 56)
             castling &= ~8;
+
         if (from == 63)
             castling &= ~4;
     }
@@ -446,26 +424,21 @@ inline bool Board::square_attacked(int sq, Color by) const {
     if (PAWN_ATTACKS[by ^ 1][sq] & pawns)
         return true;
 
-
     // Knight
     if (KNIGHT_ATTACKS[sq] & knights)
         return true;
-
 
     // King
     if (KING_ATTACKS[sq] & kings)
         return true;
 
-
     // Bishop / queen diagonals
     if (bishop_attack(sq, occ) & (bishops | queens))
         return true;
 
-
     // Rook / queen orthogonals
     if (rook_attack(sq, occ) & (rooks | queens))
         return true;
-
 
     return false;
 }
