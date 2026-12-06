@@ -35,6 +35,7 @@ static int  pvLength[MAX_PLY];
 static int pvIdx, pvLast, multiPV = 1;
 
 static constexpr int ASPIRATION_WINDOW = 25;
+static constexpr int DELTA_MARGIN      = 200;
 
 int finalPV_len   = 0;
 int finalScore    = 0;
@@ -288,6 +289,12 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
             continue;
 
         if (see(pos, m) < -50)
+            continue;
+
+        // Delta pruning.
+        Piece victim = is_ep(m) ? PAWN : pos.piece_at(to_sq(m));
+
+        if (!PvNode && victim != NO_PIECE && standPat + PieceValue[victim] + DELTA_MARGIN <= alpha)
             continue;
 
         State st;
