@@ -236,6 +236,7 @@ void print_info(int         depth,
     fflush(stdout);
 }
 
+
 template<NodeType nodeType>
 int qsearch(Board& pos, int alpha, int beta, int ply) {
 
@@ -279,16 +280,31 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
     MoveList list;
     generate_legal(pos, list);
 
+    // QS move ordering: captures with the highest move scores first.
+    std::stable_sort(list.moves, list.moves + list.size, [&](Move a, Move b) {
+        return move_score(pos, a, ply) > move_score(pos, b, ply);
+    });
+
+    int moveCount = 0;
+    bool inCheck   = in_check(pos, pos.stm);
+
     for (int i = 0; i < list.size; i++)
     {
 
         Move m = list.moves[i];
+
+        ++moveCount;
+
+        // Quiescence Late Move Pruning.
+        if (!PvNode && !inCheck && moveCount > 8)
+            break;
 
         if (!is_capture(m))
             continue;
 
         if (see(pos, m) < -50)
             continue;
+
 
         State st;
         pos.make_move(m, st);
@@ -309,6 +325,7 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
 
     return alpha;
 }
+
 template<NodeType nodeType>
 int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
 
