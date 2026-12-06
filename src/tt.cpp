@@ -4,8 +4,8 @@
 #include <cstring>
 #include <new>
 
-static TTEntry* TT = nullptr;
-static size_t TTSize = 0;
+static TTEntry* TT     = nullptr;
+static size_t   TTSize = 0;
 
 static int score_to_tt(int score, int ply) {
     if (score >= MATE - 1000)
@@ -27,27 +27,25 @@ static int score_from_tt(int score, int ply) {
     return score;
 }
 
-static size_t tt_index(uint64_t key) {
-    return key & (TTSize - 1);
-}
+static size_t tt_index(uint64_t key) { return key & (TTSize - 1); }
 
 void tt_init(std::size_t megabytes) {
     delete[] TT;
 
-    TT = nullptr;
+    TT     = nullptr;
     TTSize = 0;
 
     if (megabytes == 0)
         return;
 
-    size_t bytes = megabytes * 1024ULL * 1024ULL;
+    size_t bytes   = megabytes * 1024ULL * 1024ULL;
     size_t entries = bytes / sizeof(TTEntry);
 
     size_t size = 1;
     while ((size << 1) <= entries)
         size <<= 1;
 
-    TT = new TTEntry[size];
+    TT     = new TTEntry[size];
     TTSize = size;
 
     tt_clear();
@@ -93,20 +91,23 @@ bool tt_probe(uint64_t key, int depth, int ply, int alpha, int beta, int& score,
     // comparing it against alpha and beta.
     int ttScore = score_from_tt(entry.score, ply);
 
-    switch (entry.flag) {
-    case TT_EXACT:
+    switch (entry.flag)
+    {
+    case TT_EXACT :
         score = ttScore;
         return true;
 
-    case TT_LOWER:
-        if (ttScore <= alpha) {
+    case TT_LOWER :
+        if (ttScore <= alpha)
+        {
             score = ttScore;
             return true;
         }
         break;
 
-    case TT_UPPER:
-        if (ttScore >= beta) {
+    case TT_UPPER :
+        if (ttScore >= beta)
+        {
             score = ttScore;
             return true;
         }
@@ -126,11 +127,11 @@ void tt_store(uint64_t key, int depth, int ply, int score, TTFlag flag, Move bes
     if (entry.key == key && entry.depth > depth)
         return;
 
-    entry.key = key;
-    entry.depth = static_cast<uint8_t>(depth);
-    entry.score = static_cast<int16_t>(score_to_tt(score, ply));
+    entry.key      = key;
+    entry.depth    = static_cast<uint8_t>(depth);
+    entry.score    = static_cast<int16_t>(score_to_tt(score, ply));
     entry.bestMove = bestMove;
-    entry.flag = flag;
+    entry.flag     = flag;
 }
 
 uint16_t tt_hashfull() {
@@ -138,12 +139,11 @@ uint16_t tt_hashfull() {
         return 0;
 
     size_t sample = TTSize < 1000 ? TTSize : 1000;
-    size_t used = 0;
+    size_t used   = 0;
 
-    for (size_t i = 0; i < sample; ++i) {
+    for (size_t i = 0; i < sample; ++i)
         if (TT[i].key != 0)
             ++used;
-    }
 
     return static_cast<uint16_t>((used * 1000) / sample);
 }

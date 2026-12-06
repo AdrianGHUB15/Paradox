@@ -7,19 +7,19 @@
 #include <cstring>
 
 struct State {
-    uint8_t   castling;
-    int       epSquare;
-    int       halfmoveClock;
-    int       kingSq[2];
-    Bitboard  pieceBB[2][6];
-    Bitboard  colorBB[2];
-    Bitboard  occupiedBB;
-    uint64_t  hash;
-    Color     stm;
+    uint8_t  castling;
+    int      epSquare;
+    int      halfmoveClock;
+    int      kingSq[2];
+    Bitboard pieceBB[2][6];
+    Bitboard colorBB[2];
+    Bitboard occupiedBB;
+    uint64_t hash;
+    Color    stm;
 };
 
 class Board {
-public:
+   public:
     Bitboard pieceBB[2][6];
     Bitboard colorBB[2];
     Bitboard occupiedBB;
@@ -27,11 +27,11 @@ public:
     int   kingSq[2];
     Color stm;
 
-    uint8_t  castling;
-    int      epSquare;
+    uint8_t castling;
+    int     epSquare;
 
-    int      halfmoveClock;
-    int      fullmoveNumber;
+    int halfmoveClock;
+    int fullmoveNumber;
 
     uint64_t hash;
 
@@ -39,7 +39,6 @@ public:
     uint64_t repHistory[1024];
     int      repLen = 0;
 
-public:
     Board();
 
     void set_fen(const char* fen);
@@ -52,7 +51,7 @@ public:
     void make_null_move(State& st);
     void unmake_null_move(const State& st);
 
-    int  non_pawn_material(Color c) const;
+    int non_pawn_material(Color c) const;
 
     bool sanity_check() const;
 
@@ -62,8 +61,10 @@ public:
     inline bool is_repetition() const {
         int count = 0;
 
-        for (int i = repLen - 1; i >= 0; --i) {
-            if (repHistory[i] == hash) {
+        for (int i = repLen - 1; i >= 0; --i)
+        {
+            if (repHistory[i] == hash)
+            {
                 ++count;
 
                 if (count >= 2)
@@ -80,15 +81,15 @@ public:
 inline bool in_check(const Board& pos, Color side) {
 
     Color them = Color(side ^ 1);
-    int ksq = pos.kingSq[side];
+    int   ksq  = pos.kingSq[side];
 
-    Bitboard pawns = pos.pieceBB[them][PAWN];
+    Bitboard pawns   = pos.pieceBB[them][PAWN];
     Bitboard knights = pos.pieceBB[them][KNIGHT];
-    Bitboard kings = pos.pieceBB[them][KING];
+    Bitboard kings   = pos.pieceBB[them][KING];
     Bitboard bishops = pos.pieceBB[them][BISHOP];
-    Bitboard rooks = pos.pieceBB[them][ROOK];
-    Bitboard queens = pos.pieceBB[them][QUEEN];
-    Bitboard occ = pos.occupiedBB;
+    Bitboard rooks   = pos.pieceBB[them][ROOK];
+    Bitboard queens  = pos.pieceBB[them][QUEEN];
+    Bitboard occ     = pos.occupiedBB;
 
     // Pawn attacks
     if (PAWN_ATTACKS[them ^ 1][ksq] & pawns)
@@ -97,19 +98,19 @@ inline bool in_check(const Board& pos, Color side) {
     // Knight
     if (KNIGHT_ATTACKS[ksq] & knights)
         return true;
-    
+
     // King
-    if (KING_ATTACKS[ksq] & kings) 
+    if (KING_ATTACKS[ksq] & kings)
         return true;
 
     // Bishop / queen diagonals
-    if (bishop_attack(ksq, occ) & (bishops | queens)) 
+    if (bishop_attack(ksq, occ) & (bishops | queens))
         return true;
 
     // Rook / queen orthogonals
     if (rook_attack(ksq, occ) & (rooks | queens))
         return true;
-    
+
     return false;
 }
 
@@ -118,73 +119,115 @@ inline bool Board::make_move(Move m, State& st) {
     nodes++;
 
     // Save state
-    st.castling = castling;
-    st.epSquare = epSquare;
+    st.castling      = castling;
+    st.epSquare      = epSquare;
     st.halfmoveClock = halfmoveClock;
     st.kingSq[WHITE] = kingSq[WHITE];
     st.kingSq[BLACK] = kingSq[BLACK];
     std::memcpy(st.pieceBB, pieceBB, sizeof(pieceBB));
     std::memcpy(st.colorBB, colorBB, sizeof(colorBB));
     st.occupiedBB = occupiedBB;
-    st.hash = hash;
-    st.stm = stm;
+    st.hash       = hash;
+    st.stm        = stm;
 
-    int from = from_sq(m);
-    int to = to_sq(m);
+    int from  = from_sq(m);
+    int to    = to_sq(m);
     int promo = promo_of(m);
-    int flag = flags_of(m);
+    int flag  = flags_of(m);
 
-    Color us = stm;
+    Color us   = stm;
     Color them = Color(us ^ 1);
 
     Piece pc = piece_at(from);
+
     if (pc == NO_PIECE)
         return false;
 
     Bitboard fromBB = 1ULL << from;
-    Bitboard toBB = 1ULL << to;
+    Bitboard toBB   = 1ULL << to;
 
     // --- VALIDATE CASTLING BEFORE MODIFYING BOARD ---
-    if (flag == FLAG_CASTLING) {
+    if (flag == FLAG_CASTLING)
+    {
         // White
-        if (us == WHITE) {
-            if (to == 6) { // e1->g1
-                if (!(castling & CASTLE_WK)) { return false; }
-                if (in_check(*this, WHITE)) { return false; }
-                if (square_attacked(5, BLACK)) { return false; }
-                if (square_attacked(6, BLACK)) { return false; }
-                if (!(pieceBB[WHITE][ROOK] & (1ULL << 7))) { return false; }
+        if (us == WHITE)
+        {
+            if (to == 6)
+            {  // e1->g1
+                if (!(castling & CASTLE_WK))
+                    return false;
+
+                if (in_check(*this, WHITE))
+                    return false;
+
+                if (square_attacked(5, BLACK))
+                    return false;
+
+                if (square_attacked(6, BLACK))
+                    return false;
+
+                if (!(pieceBB[WHITE][ROOK] & (1ULL << 7)))
+                    return false;
             }
-            else if (to == 2) { // e1->c1
-                if (!(castling & CASTLE_WQ)) { return false; }
-                if (in_check(*this, WHITE))  { return false; }
-                if (square_attacked(3, BLACK)) { return false; }
-                if (square_attacked(2, BLACK)) { return false; }
-                if (!(pieceBB[WHITE][ROOK] & (1ULL << 0))) { return false; }
+            else if (to == 2)
+            {  // e1->c1
+                if (!(castling & CASTLE_WQ))
+                    return false;
+
+                if (in_check(*this, WHITE))
+                    return false;
+
+                if (square_attacked(3, BLACK))
+                    return false;
+
+                if (square_attacked(2, BLACK))
+                    return false;
+
+                if (!(pieceBB[WHITE][ROOK] & (1ULL << 0)))
+                    return false;
             }
-            else {
+            else
                 return false;
-            }
         }
         // Black
-        else {
-            if (to == 62) { // e8->g8
-                if (!(castling & CASTLE_BK)) { return false; }
-                if (in_check(*this, BLACK)) { return false; }
-                if (square_attacked(61, WHITE)) { return false; }
-                if (square_attacked(62, WHITE)) { return false; }
-                if (!(pieceBB[BLACK][ROOK] & (1ULL << 63))) { return false; }
+        else
+        {
+            if (to == 62)
+            {  // e8->g8
+                if (!(castling & CASTLE_BK))
+                    return false;
+
+                if (in_check(*this, BLACK))
+                    return false;
+
+                if (square_attacked(61, WHITE))
+                    return false;
+
+                if (square_attacked(62, WHITE))
+                    return false;
+
+                if (!(pieceBB[BLACK][ROOK] & (1ULL << 63)))
+                    return false;
             }
-            else if (to == 58) { // e8->c8
-                if (!(castling & CASTLE_BQ)) { return false; }
-                if (in_check(*this, BLACK)) { return false; }
-                if (square_attacked(59, WHITE)) { return false; }
-                if (square_attacked(58, WHITE)) { return false; }
-                if (!(pieceBB[BLACK][ROOK] & (1ULL << 56))) { return false; }
+            else if (to == 58)
+            {  // e8->c8
+                if (!(castling & CASTLE_BQ))
+                    return false;
+
+                if (in_check(*this, BLACK))
+                    return false;
+
+                if (square_attacked(59, WHITE))
+                    return false;
+
+                if (square_attacked(58, WHITE))
+                    return false;
+
+                if (!(pieceBB[BLACK][ROOK] & (1ULL << 56)))
+                    return false;
             }
-            else {
+            else
                 return false;
-            }
         }
     }
 
@@ -201,13 +244,15 @@ inline bool Board::make_move(Move m, State& st) {
     hash ^= ZP[us][pc][from];
 
     // captures
-    if (flag == FLAG_CAPTURE || flag == FLAG_ENPASSANT) {
+    if (flag == FLAG_CAPTURE || flag == FLAG_ENPASSANT)
+    {
         int capSq = to;
         if (flag == FLAG_ENPASSANT)
             capSq = (us == WHITE ? to - 8 : to + 8);
 
         Piece cap = piece_at(capSq);
-        if (cap != NO_PIECE) {
+        if (cap != NO_PIECE)
+        {
             Bitboard capBB = 1ULL << capSq;
 
             pieceBB[them][cap] &= ~capBB;
@@ -215,33 +260,52 @@ inline bool Board::make_move(Move m, State& st) {
             occupiedBB &= ~capBB;
             hash ^= ZP[them][cap][capSq];
 
-            // captured rook → update castling rights
-            if (capSq == 0)  castling &= ~2;
-            if (capSq == 7)  castling &= ~1;
-            if (capSq == 56) castling &= ~8;
-            if (capSq == 63) castling &= ~4;
+            // captured rook -> update castling rights
+            if (capSq == 0)
+                castling &= ~2;
+
+            if (capSq == 7)
+                castling &= ~1;
+
+            if (capSq == 56)
+                castling &= ~8;
+
+            if (capSq == 63)
+                castling &= ~4;
         }
     }
 
-    // king or rook moved → remove castling rights
-    if (pc == KING) {
-        if (us == WHITE) castling &= ~(1 | 2);
-        else             castling &= ~(4 | 8);
+    // king or rook moved -> remove castling rights
+    if (pc == KING)
+    {
+        if (us == WHITE)
+            castling &= ~(1 | 2);
+        else
+            castling &= ~(4 | 8);
     }
-    else if (pc == ROOK) {
-        if (from == 0)  castling &= ~2;
-        if (from == 7)  castling &= ~1;
-        if (from == 56) castling &= ~8;
-        if (from == 63) castling &= ~4;
+    else if (pc == ROOK)
+    {
+        if (from == 0)
+            castling &= ~2;
+
+        if (from == 7)
+            castling &= ~1;
+
+        if (from == 56)
+            castling &= ~8;
+
+        if (from == 63)
+            castling &= ~4;
     }
 
     // promotions
     Piece newPc = pc;
-    if (promo != PROMO_NONE) {
-        newPc = (promo == PROMO_N ? KNIGHT :
-            promo == PROMO_B ? BISHOP :
-            promo == PROMO_R ? ROOK :
-            QUEEN);
+    if (promo != PROMO_NONE)
+    {
+        newPc = (promo == PROMO_N   ? KNIGHT
+                 : promo == PROMO_B ? BISHOP
+                 : promo == PROMO_R ? ROOK
+                                    : QUEEN);
     }
 
     // add piece to destination
@@ -254,8 +318,10 @@ inline bool Board::make_move(Move m, State& st) {
         kingSq[us] = to;
 
     // castling rook move (board already validated above)
-    if (flag == FLAG_CASTLING) {
-        if (to == 6) { // white king side
+    if (flag == FLAG_CASTLING)
+    {
+        if (to == 6)
+        {  // white king side
             pieceBB[WHITE][ROOK] &= ~(1ULL << 7);
             pieceBB[WHITE][ROOK] |= (1ULL << 5);
             colorBB[WHITE] &= ~(1ULL << 7);
@@ -265,7 +331,8 @@ inline bool Board::make_move(Move m, State& st) {
             hash ^= ZP[WHITE][ROOK][7];
             hash ^= ZP[WHITE][ROOK][5];
         }
-        else if (to == 2) { // white queen side
+        else if (to == 2)
+        {  // white queen side
             pieceBB[WHITE][ROOK] &= ~(1ULL << 0);
             pieceBB[WHITE][ROOK] |= (1ULL << 3);
             colorBB[WHITE] &= ~(1ULL << 0);
@@ -275,7 +342,8 @@ inline bool Board::make_move(Move m, State& st) {
             hash ^= ZP[WHITE][ROOK][0];
             hash ^= ZP[WHITE][ROOK][3];
         }
-        else if (to == 62) { // black king side
+        else if (to == 62)
+        {  // black king side
             pieceBB[BLACK][ROOK] &= ~(1ULL << 63);
             pieceBB[BLACK][ROOK] |= (1ULL << 61);
             colorBB[BLACK] &= ~(1ULL << 63);
@@ -285,7 +353,8 @@ inline bool Board::make_move(Move m, State& st) {
             hash ^= ZP[BLACK][ROOK][63];
             hash ^= ZP[BLACK][ROOK][61];
         }
-        else if (to == 58) { // black queen side
+        else if (to == 58)
+        {  // black queen side
             pieceBB[BLACK][ROOK] &= ~(1ULL << 56);
             pieceBB[BLACK][ROOK] |= (1ULL << 59);
             colorBB[BLACK] &= ~(1ULL << 56);
@@ -328,54 +397,48 @@ inline void Board::unmake_move(const State& st) {
     if (repLen > 0)
         repLen--;
 
-    castling = st.castling;
-    epSquare = st.epSquare;
+    castling      = st.castling;
+    epSquare      = st.epSquare;
     halfmoveClock = st.halfmoveClock;
     kingSq[WHITE] = st.kingSq[WHITE];
     kingSq[BLACK] = st.kingSq[BLACK];
     std::memcpy(pieceBB, st.pieceBB, sizeof(pieceBB));
     std::memcpy(colorBB, st.colorBB, sizeof(colorBB));
     occupiedBB = st.occupiedBB;
-    hash = st.hash;
-    stm = st.stm;
-
+    hash       = st.hash;
+    stm        = st.stm;
 }
 
 // square_attacked using magic sliding attacks
 inline bool Board::square_attacked(int sq, Color by) const {
 
-    Bitboard occ = occupiedBB;
-    Bitboard pawns = pieceBB[by][PAWN];
+    Bitboard occ     = occupiedBB;
+    Bitboard pawns   = pieceBB[by][PAWN];
     Bitboard knights = pieceBB[by][KNIGHT];
-    Bitboard kings = pieceBB[by][KING];
+    Bitboard kings   = pieceBB[by][KING];
     Bitboard bishops = pieceBB[by][BISHOP];
-    Bitboard rooks = pieceBB[by][ROOK];
-    Bitboard queens = pieceBB[by][QUEEN];
+    Bitboard rooks   = pieceBB[by][ROOK];
+    Bitboard queens  = pieceBB[by][QUEEN];
 
     // Pawn attacks
-    if (PAWN_ATTACKS[by ^ 1][sq] & pawns) 
+    if (PAWN_ATTACKS[by ^ 1][sq] & pawns)
         return true;
-    
 
     // Knight
-    if (KNIGHT_ATTACKS[sq] & knights) 
+    if (KNIGHT_ATTACKS[sq] & knights)
         return true;
-    
 
     // King
-    if (KING_ATTACKS[sq] & kings) 
+    if (KING_ATTACKS[sq] & kings)
         return true;
-    
 
     // Bishop / queen diagonals
-    if (bishop_attack(sq, occ) & (bishops | queens)) 
+    if (bishop_attack(sq, occ) & (bishops | queens))
         return true;
-    
 
     // Rook / queen orthogonals
-    if (rook_attack(sq, occ) & (rooks | queens)) 
+    if (rook_attack(sq, occ) & (rooks | queens))
         return true;
-    
 
     return false;
 }

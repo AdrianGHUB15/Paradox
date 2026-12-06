@@ -1,4 +1,5 @@
 #include "board.h"
+
 #include <random>
 
 uint64_t ZP[2][6][64];
@@ -31,9 +32,11 @@ uint64_t compute_hash(const Board& pos) {
 
     // pieces
     for (int c = 0; c < 2; c++)
-        for (int p = 0; p < 6; p++) {
+        for (int p = 0; p < 6; p++)
+        {
             Bitboard bb = pos.pieceBB[c][p];
-            while (bb) {
+            while (bb)
+            {
                 int sq = pop_lsb_index(bb);
                 h ^= ZP[c][p][sq];
             }

@@ -17,11 +17,21 @@ const char* move_to_string(Move m) {
     {
         switch (promo)
         {
-        case PROMO_N: buf[4] = 'n'; break;
-        case PROMO_B: buf[4] = 'b'; break;
-        case PROMO_R: buf[4] = 'r'; break;
-        case PROMO_Q: buf[4] = 'q'; break;
-        default:      buf[4] = '?'; break;
+        case PROMO_N :
+            buf[4] = 'n';
+            break;
+        case PROMO_B :
+            buf[4] = 'b';
+            break;
+        case PROMO_R :
+            buf[4] = 'r';
+            break;
+        case PROMO_Q :
+            buf[4] = 'q';
+            break;
+        default :
+            buf[4] = '?';
+            break;
         }
 
         buf[5] = '\0';

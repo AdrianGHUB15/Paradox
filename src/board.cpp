@@ -1,6 +1,9 @@
 #include "board.h"
 
+#include <cctype>
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 Board::Board() {
     std::memset(pieceBB, 0, sizeof(pieceBB));
@@ -9,11 +12,11 @@ Board::Board() {
 
     kingSq[WHITE] = kingSq[BLACK] = -1;
 
-    stm = WHITE;
+    stm      = WHITE;
     castling = 0;
     epSquare = -1;
 
-    halfmoveClock = 0;
+    halfmoveClock  = 0;
     fullmoveNumber = 1;
 
     hash = 0ULL;
@@ -22,13 +25,15 @@ Board::Board() {
 Piece Board::piece_at(int sq) const {
     Bitboard b = 1ULL << sq;
 
-    if (colorBB[WHITE] & b) {
+    if (colorBB[WHITE] & b)
+    {
         for (int p = 0; p < 6; p++)
             if (pieceBB[WHITE][p] & b)
                 return Piece(p);
     }
 
-    if (colorBB[BLACK] & b) {
+    if (colorBB[BLACK] & b)
+    {
         for (int p = 0; p < 6; p++)
             if (pieceBB[BLACK][p] & b)
                 return Piece(p);
@@ -40,10 +45,10 @@ Piece Board::piece_at(int sq) const {
 void Board::make_null_move(State& st) {
     ++nodes;
 
-    st.epSquare = epSquare;
+    st.epSquare      = epSquare;
     st.halfmoveClock = halfmoveClock;
-    st.hash = hash;
-    st.stm = stm;
+    st.hash          = hash;
+    st.stm           = stm;
 
     if (epSquare != -1)
         hash ^= Z_EP[epSquare & 7];
@@ -55,17 +60,20 @@ void Board::make_null_move(State& st) {
 }
 
 void Board::unmake_null_move(const State& st) {
-    epSquare = st.epSquare;
+    epSquare      = st.epSquare;
     halfmoveClock = st.halfmoveClock;
-    hash = st.hash;
-    stm = st.stm;
+    hash          = st.hash;
+    stm           = st.stm;
 }
 
 Color Board::color_at(int sq) const {
     Bitboard b = 1ULL << sq;
 
-    if (colorBB[WHITE] & b) return WHITE;
-    if (colorBB[BLACK] & b) return BLACK;
+    if (colorBB[WHITE] & b)
+        return WHITE;
+
+    if (colorBB[BLACK] & b)
+        return BLACK;
 
     return NO_COLOR;
 }
@@ -77,19 +85,22 @@ void Board::set_fen(const char* fen) {
 
     kingSq[WHITE] = kingSq[BLACK] = -1;
 
-    int sq = 56;
-    const char* p = fen;
+    int         sq = 56;
+    const char* p  = fen;
 
     // pieces
-    while (*p && *p != ' ') {
+    while (*p && *p != ' ')
+    {
         char c = *p++;
 
-        if (c == '/') {
+        if (c == '/')
+        {
             sq -= 16;
             continue;
         }
 
-        if (c >= '1' && c <= '8') {
+        if (c >= '1' && c <= '8')
+        {
             sq += (c - '0');
             continue;
         }
@@ -97,14 +108,29 @@ void Board::set_fen(const char* fen) {
         Color col = (c >= 'a' ? BLACK : WHITE);
         Piece pc;
 
-        switch (std::tolower(c)) {
-        case 'p': pc = PAWN;   break;
-        case 'n': pc = KNIGHT; break;
-        case 'b': pc = BISHOP; break;
-        case 'r': pc = ROOK;   break;
-        case 'q': pc = QUEEN;  break;
-        case 'k': pc = KING;   break;
-        default:  pc = NO_PIECE; break;
+        switch (std::tolower(c))
+        {
+        case 'p' :
+            pc = PAWN;
+            break;
+        case 'n' :
+            pc = KNIGHT;
+            break;
+        case 'b' :
+            pc = BISHOP;
+            break;
+        case 'r' :
+            pc = ROOK;
+            break;
+        case 'q' :
+            pc = QUEEN;
+            break;
+        case 'k' :
+            pc = KING;
+            break;
+        default :
+            pc = NO_PIECE;
+            break;
         }
 
         Bitboard b = 1ULL << sq;
@@ -125,43 +151,58 @@ void Board::set_fen(const char* fen) {
     // castling
     p += 2;
     castling = 0;
-    if (*p != '-') {
-        while (*p != ' ') {
-            switch (*p) {
-            case 'K': castling |= 1; break;
-            case 'Q': castling |= 2; break;
-            case 'k': castling |= 4; break;
-            case 'q': castling |= 8; break;
+    if (*p != '-')
+    {
+        while (*p != ' ')
+        {
+            switch (*p)
+            {
+            case 'K' :
+                castling |= 1;
+                break;
+            case 'Q' :
+                castling |= 2;
+                break;
+            case 'k' :
+                castling |= 4;
+                break;
+            case 'q' :
+                castling |= 8;
+                break;
             }
             p++;
         }
     }
-    else p++;
+    else
+        p++;
 
     // ep
     p++;
-    if (*p != '-') {
+    if (*p != '-')
+    {
         int file = p[0] - 'a';
         int rank = p[1] - '1';
         epSquare = rank * 8 + file;
         p += 2;
     }
-    else {
+    else
+    {
         epSquare = -1;
         p++;
     }
 
     // Halfmove clock
-    halfmoveClock = 0;
+    halfmoveClock  = 0;
     fullmoveNumber = 1;
 
     while (*p == ' ')
         p++;
 
-    if (*p) {
+    if (*p)
+    {
         char* end;
         halfmoveClock = int(std::strtol(p, &end, 10));
-        p = end;
+        p             = end;
 
         while (*p == ' ')
             p++;
@@ -173,23 +214,27 @@ void Board::set_fen(const char* fen) {
     hash = compute_hash(*this);
 
     // Initialize repetition history with the starting position.
-    repLen = 1;
+    repLen        = 1;
     repHistory[0] = hash;
 }
 
 void Board::print() const {
-    for (int r = 7; r >= 0; r--) {
+    for (int r = 7; r >= 0; r--)
+    {
         std::printf("%d ", r + 1);
-        for (int f = 0; f < 8; f++) {
-            int sq = r * 8 + f;
-            Piece pc = piece_at(sq);
+        for (int f = 0; f < 8; f++)
+        {
+            int   sq  = r * 8 + f;
+            Piece pc  = piece_at(sq);
             Color col = color_at(sq);
 
             char c = '.';
-            if (pc != NO_PIECE) {
+            if (pc != NO_PIECE)
+            {
                 static const char* P = "PNBRQK";
-                c = P[pc];
-                if (col == BLACK) c = std::tolower(c);
+                c                    = P[pc];
+                if (col == BLACK)
+                    c = std::tolower(c);
             }
             std::printf("%c ", c);
         }

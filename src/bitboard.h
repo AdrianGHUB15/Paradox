@@ -2,15 +2,15 @@
 
 #include "types.h"
 
+#include <cstdint>
+
 typedef uint64_t Bitboard;
 
 // Portable bit operations
 
-inline int lsb(uint64_t b) {
-    return int(__builtin_ctzll(b));
-}
+inline int lsb(uint64_t b) { return int(__builtin_ctzll(b)); }
 
-inline int pop_lsb_index(Bitboard &bb) {
+inline int pop_lsb_index(Bitboard& bb) {
     int sq = __builtin_ctzll(bb);
     bb &= bb - 1;
     return sq;
@@ -22,10 +22,7 @@ inline int pop_lsb(Bitboard& b) {
     return sq;
 }
 
-inline int popcount64(uint64_t b) {
-    return int(__builtin_popcountll(b));
-}
-
+inline int popcount64(uint64_t b) { return int(__builtin_popcountll(b)); }
 inline int popcount(uint64_t b) { return popcount64(b); }
 
 // Non‑sliding attack tables
@@ -53,8 +50,8 @@ extern Bitboard rookMagics[64];
 extern int bishopShifts[64];
 extern int rookShifts[64];
 
-extern Bitboard bishopAttacks[64][512];   // 2^9 max
-extern Bitboard rookAttacks[64][4096];    // 2^12 max
+extern Bitboard bishopAttacks[64][512];  // 2^9 max
+extern Bitboard rookAttacks[64][4096];   // 2^12 max
 
 // Pawn pushes
 extern Bitboard PAWN_PUSH[2][64];
@@ -79,5 +76,5 @@ inline Bitboard queen_attack(int sq, Bitboard occ) {
     return bishop_attack(sq, occ) | rook_attack(sq, occ);
 }
 
-void init_bitboards();   // knight/king/pawn + masks + pushes
-void init_magics();      // magic tables + sliding attacks
+void init_bitboards();  // knight/king/pawn + masks + pushes
+void init_magics();     // magic tables + sliding attacks

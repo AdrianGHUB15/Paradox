@@ -7,11 +7,11 @@
 
 struct RefEntry {
     std::string moveStr;
-    uint64_t nodes;
+    uint64_t    nodes;
 
-    RefEntry(const std::string& m, uint64_t n)
-        : moveStr(m), nodes(n) {
-    }
+    RefEntry(const std::string& m, uint64_t n) :
+        moveStr(m),
+        nodes(n) { }
 };
 
 using RefMoveList = std::vector<RefEntry>;

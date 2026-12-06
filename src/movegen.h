@@ -7,7 +7,8 @@ struct MoveList {
     int  scores[256];
     int  size;
 
-    MoveList() : size(0) {}
+    MoveList() :
+        size(0) { }
 };
 
 // Pseudo-legal moves (no king safety)
