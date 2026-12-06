@@ -5,18 +5,18 @@
 #include <string>
 
 struct SearchLimits {
-    int depth = 0;
-    int movetime = 0;
-    size_t nodes = 0;
-    bool infinite = false;
-    bool bench_mode = false;
-    bool movestogoProvided = false;
-    bool show_currmove = true;
+    int    depth             = 0;
+    int    movetime          = 0;
+    size_t nodes             = 0;
+    bool   infinite          = false;
+    bool   bench_mode        = false;
+    bool   movestogoProvided = false;
+    bool   show_currmove     = true;
 
     int wtime = 0, btime = 0;
     int winc = 0, binc = 0;
     int movestogo = 30;
-    int multipv = 1;
+    int multipv   = 1;
 };
 
 class Board;
@@ -28,10 +28,10 @@ int qsearch(Board& pos, int alpha, int beta, int ply);
 // depth <= 0 uses the default bench depth.
 Move run_bench(int depth = 0);
 
-constexpr int MATE = 32000;
-extern bool stopRequested;
-extern bool infiniteSearch;
-extern int MAX_NODES;
-extern int MAX_DEPTH;
+constexpr int   MATE = 32000;
+extern bool     stopRequested;
+extern bool     infiniteSearch;
+extern int      MAX_NODES;
+extern int      MAX_DEPTH;
 extern uint64_t nodes;
-extern bool MoreInfo;
+extern bool     MoreInfo;

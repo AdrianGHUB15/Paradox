@@ -12,10 +12,10 @@ enum TTFlag : uint8_t {
 
 struct TTEntry {
     uint64_t key;
-    int16_t score;
-    uint8_t depth;
-    Move bestMove;
-    TTFlag flag;
+    int16_t  score;
+    uint8_t  depth;
+    Move     bestMove;
+    TTFlag   flag;
 };
 
 void tt_init(std::size_t megabytes);

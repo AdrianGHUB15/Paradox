@@ -1,7 +1,7 @@
 #include "see.h"
 
 static inline int see_value(Piece p) {
-    static const int val[6] = { 100, 300, 300, 500, 900, 20000 };
+    static const int val[6] = {100, 300, 300, 500, 900, 20000};
     return val[p];
 }
 
@@ -20,7 +20,7 @@ static Bitboard attackers_to(const Board& pos, int sq, Bitboard occ, Color side)
 int see(const Board& pos, Move m) {
 
     int from = from_sq(m);
-    int to = to_sq(m);
+    int to   = to_sq(m);
     int flag = flags_of(m);
 
     Color side = pos.color_at(from);
@@ -30,11 +30,13 @@ int see(const Board& pos, Move m) {
     Piece attacker = pos.piece_at(from);
     Piece victim;
 
-    if (flag == FLAG_ENPASSANT) {
+    if (flag == FLAG_ENPASSANT)
+    {
         int capSq = (side == WHITE ? to - 8 : to + 8);
-        victim = pos.piece_at(capSq);
+        victim    = pos.piece_at(capSq);
     }
-    else {
+    else
+    {
         victim = pos.piece_at(to);
     }
 
@@ -54,7 +56,8 @@ int see(const Board& pos, Move m) {
 
     Piece current = attacker;
 
-    while (true) {
+    while (true)
+    {
         depth++;
         side = Color(side ^ 1);
 
@@ -62,7 +65,7 @@ int see(const Board& pos, Move m) {
         if (!atk)
             break;
 
-        int sq = lsb(atk);
+        int sq  = lsb(atk);
         current = pos.piece_at(sq);
 
         gain[depth] = see_value(current) - gain[depth - 1];
@@ -80,4 +83,3 @@ int see(const Board& pos, Move m) {
 
     return result;
 }
-

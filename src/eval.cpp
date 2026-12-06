@@ -1,197 +1,130 @@
 #include "eval.h"
 
 EvalParams evalParams = {
-    // pieceMG
-    {100, 320, 330, 500, 900, 0},
-    // pieceEG
-    {120, 300, 320, 500, 900, 0},
+  // pieceMG
+  {100, 320, 330, 500, 900, 0},
+  // pieceEG
+  {120, 300, 320, 500, 900, 0},
 
-    // pstPawnMG
-    {
-      0,0,0,0,0,0,0,0,
-      10,10,10,10,10,10,10,10,
-      5,5,5,15,15,5,5,5,
-      2,2,2,10,10,2,2,2,
-      0,0,0,5,5,0,0,0,
-      0,0,-10,0,0,-10,0,0,
-      0,0,0,-20,-20,0,0,0,
-      0,0,0,0,0,0,0,0
-    },
+  // pstPawnMG
+  {0, 0,   0, 0, 0, 0,  0,  0,   10,  10, 10, 10, 10, 10, 10, 10, 5, 5, 5, 15, 15,  5,
+   5, 5,   2, 2, 2, 10, 10, 2,   2,   2,  0,  0,  0,  5,  5,  0,  0, 0, 0, 0,  -10, 0,
+   0, -10, 0, 0, 0, 0,  0,  -20, -20, 0,  0,  0,  0,  0,  0,  0,  0, 0, 0, 0},
 
-    // pstPawnEG
-    {
-      0,0,0,0,0,0,0,0,
-      5,5,5,5,5,5,5,5,
-      5,10,10,15,15,10,10,5,
-      5,10,15,20,20,15,10,5,
-      5,10,15,20,20,15,10,5,
-      5,10,10,15,15,10,10,5,
-      5,5,5,5,5,5,5,5,
-      0,0,0,0,0,0,0,0
-    },
+  // pstPawnEG
+  {0,  0,  0,  0,  0,  0,  0,  0,  5,  5, 5, 5,  5,  5,  5,  5,  5,  10, 10, 15, 15, 10,
+   10, 5,  5,  10, 15, 20, 20, 15, 10, 5, 5, 10, 15, 20, 20, 15, 10, 5,  5,  10, 10, 15,
+   15, 10, 10, 5,  5,  5,  5,  5,  5,  5, 5, 5,  0,  0,  0,  0,  0,  0,  0,  0},
 
-    // pstKnightMG
-    {
-      -30,-20,-10,-10,-10,-10,-20,-30,
-      -20,-5,0,0,0,0,-5,-20,
-      -10,0,10,15,15,10,0,-10,
-      -10,5,15,20,20,15,5,-10,
-      -10,0,15,20,20,15,0,-10,
-      -10,5,10,15,15,10,5,-10,
-      -20,-10,0,5,5,0,-10,-20,
-      -30,-20,-10,-10,-10,-10,-20,-30
-    },
+  // pstKnightMG
+  {-30, -20, -10, -10, -10, -10, -20, -30, -20, -5,  0,   0,   0,   0,   -5,  -20,
+   -10, 0,   10,  15,  15,  10,  0,   -10, -10, 5,   15,  20,  20,  15,  5,   -10,
+   -10, 0,   15,  20,  20,  15,  0,   -10, -10, 5,   10,  15,  15,  10,  5,   -10,
+   -20, -10, 0,   5,   5,   0,   -10, -20, -30, -20, -10, -10, -10, -10, -20, -30},
 
-    // pstKnightEG
-    {
-      -20,-10,-10,-10,-10,-10,-10,-20,
-      -10,0,0,0,0,0,0,-10,
-      -10,0,5,10,10,5,0,-10,
-      -10,5,10,15,15,10,5,-10,
-      -10,5,10,15,15,10,5,-10,
-      -10,0,5,10,10,5,0,-10,
-      -10,0,0,0,0,0,0,-10,
-      -20,-10,-10,-10,-10,-10,-10,-20
-    },
+  // pstKnightEG
+  {-20, -10, -10, -10, -10, -10, -10, -20, -10, 0,   0,   0,   0,   0,   0,   -10,
+   -10, 0,   5,   10,  10,  5,   0,   -10, -10, 5,   10,  15,  15,  10,  5,   -10,
+   -10, 5,   10,  15,  15,  10,  5,   -10, -10, 0,   5,   10,  10,  5,   0,   -10,
+   -10, 0,   0,   0,   0,   0,   0,   -10, -20, -10, -10, -10, -10, -10, -10, -20},
 
-    // pstBishopMG
-    {
-      -20,-10,-10,-10,-10,-10,-10,-20,
-      -10,5,0,0,0,0,5,-10,
-      -10,10,10,10,10,10,10,-10,
-      -10,0,10,15,15,10,0,-10,
-      -10,5,10,15,15,10,5,-10,
-      -10,10,10,10,10,10,10,-10,
-      -10,5,0,0,0,0,5,-10,
-      -20,-10,-10,-10,-10,-10,-10,-20
-    },
+  // pstBishopMG
+  {-20, -10, -10, -10, -10, -10, -10, -20, -10, 5,   0,   0,   0,   0,   5,   -10,
+   -10, 10,  10,  10,  10,  10,  10,  -10, -10, 0,   10,  15,  15,  10,  0,   -10,
+   -10, 5,   10,  15,  15,  10,  5,   -10, -10, 10,  10,  10,  10,  10,  10,  -10,
+   -10, 5,   0,   0,   0,   0,   5,   -10, -20, -10, -10, -10, -10, -10, -10, -20},
 
-    // pstBishopEG
-    {
-      -10,-5,-5,-5,-5,-5,-5,-10,
-      -5,0,0,0,0,0,0,-5,
-      -5,0,5,10,10,5,0,-5,
-      -5,5,10,15,15,10,5,-5,
-      -5,5,10,15,15,10,5,-5,
-      -5,0,5,10,10,5,0,-5,
-      -5,0,0,0,0,0,0,-5,
-      -10,-5,-5,-5,-5,-5,-5,-10
-    },
+  // pstBishopEG
+  {-10, -5, -5, -5, -5, -5, -5, -10, -5, 0,  0,  0,  0,   0,  0,  -5, -5, 0,  5,  10, 10, 5,
+   0,   -5, -5, 5,  10, 15, 15, 10,  5,  -5, -5, 5,  10,  15, 15, 10, 5,  -5, -5, 0,  5,  10,
+   10,  5,  0,  -5, -5, 0,  0,  0,   0,  0,  0,  -5, -10, -5, -5, -5, -5, -5, -5, -10},
 
-    // pstRookMG
-    {
-      0,0,5,10,10,5,0,0,
-      -5,0,0,0,0,0,0,-5,
-      -5,0,0,0,0,0,0,-5,
-      -5,0,0,0,0,0,0,-5,
-      -5,0,0,0,0,0,0,-5,
-      -5,0,0,0,0,0,0,-5,
-      5,10,10,10,10,10,10,5,
-      0,0,0,0,0,0,0,0
-    },
+  // pstRookMG
+  {0, 0,  5,  10, 10, 5,  0,  0,  -5, 0,  0,  0, 0, 0, 0, -5, -5, 0,  0,  0, 0, 0,
+   0, -5, -5, 0,  0,  0,  0,  0,  0,  -5, -5, 0, 0, 0, 0, 0,  0,  -5, -5, 0, 0, 0,
+   0, 0,  0,  -5, 5,  10, 10, 10, 10, 10, 10, 5, 0, 0, 0, 0,  0,  0,  0,  0},
 
-    // pstRookEG
-    {
-      0,0,5,10,10,5,0,0,
-      0,0,0,5,5,0,0,0,
-      -5,0,0,0,0,0,0,-5,
-      -5,0,0,0,0,0,0,-5,
-      -5,0,0,0,0,0,0,-5,
-      -5,0,0,0,0,0,0,-5,
-      0,0,0,5,5,0,0,0,
-      0,0,5,10,10,5,0,0
-    },
+  // pstRookEG
+  {0, 0,  5,  10, 10, 5, 0, 0, 0, 0,  0,  5, 5, 0, 0, 0,  -5, 0,  0,  0, 0, 0,
+   0, -5, -5, 0,  0,  0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0,  0,  -5, -5, 0, 0, 0,
+   0, 0,  0,  -5, 0,  0, 0, 5, 5, 0,  0,  0, 0, 0, 5, 10, 10, 5,  0,  0},
 
-    // pstQueenMG
-    {
-      -20,-10,-10,-5,-5,-10,-10,-20,
-      -10,0,0,0,0,0,0,-10,
-      -10,0,5,5,5,5,0,-10,
-      -5,0,5,5,5,5,0,-5,
-      0,0,5,5,5,5,0,-5,
-      -10,5,5,5,5,5,0,-10,
-      -10,0,5,0,0,0,0,-10,
-      -20,-10,-10,-5,-5,-10,-10,-20
-    },
+  // pstQueenMG
+  {-20, -10, -10, -5, -5, -10, -10, -20, -10, 0,   0,   0,  0,  0,   0,   -10,
+   -10, 0,   5,   5,  5,  5,   0,   -10, -5,  0,   5,   5,  5,  5,   0,   -5,
+   0,   0,   5,   5,  5,  5,   0,   -5,  -10, 5,   5,   5,  5,  5,   0,   -10,
+   -10, 0,   5,   0,  0,  0,   0,   -10, -20, -10, -10, -5, -5, -10, -10, -20},
 
-    // pstQueenEG
-    {
-      -10,-5,-5,-5,-5,-5,-5,-10,
-      -5,0,0,0,0,0,0,-5,
-      -5,0,5,5,5,5,0,-5,
-      -5,5,5,10,10,5,5,-5,
-      -5,5,5,10,10,5,5,-5,
-      -5,0,5,5,5,5,0,-5,
-      -5,0,0,0,0,0,0,-5,
-      -10,-5,-5,-5,-5,-5,-5,-10
-    },
+  // pstQueenEG
+  {-10, -5, -5, -5, -5, -5, -5, -10, -5, 0,  0,  0,  0,   0,  0,  -5, -5, 0,  5,  5,  5, 5,
+   0,   -5, -5, 5,  5,  10, 10, 5,   5,  -5, -5, 5,  5,   10, 10, 5,  5,  -5, -5, 0,  5, 5,
+   5,   5,  0,  -5, -5, 0,  0,  0,   0,  0,  0,  -5, -10, -5, -5, -5, -5, -5, -5, -10},
 
-    // pstKingMG
-    {
-      20,30,10,0,0,10,30,20,
-      20,20,0,0,0,0,20,20,
-      -10,-20,-20,-20,-20,-20,-20,-10,
-      -20,-30,-30,-40,-40,-30,-30,-20,
-      -30,-40,-40,-50,-50,-40,-40,-30,
-      -30,-40,-40,-50,-50,-40,-40,-30,
-      -30,-40,-40,-50,-50,-40,-40,-30,
-      -30,-40,-40,-50,-50,-40,-40,-30
-    },
+  // pstKingMG
+  {20,  30,  10,  0,   0,   10,  30,  20,  20,  20,  0,   0,   0,   0,   20,  20,
+   -10, -20, -20, -20, -20, -20, -20, -10, -20, -30, -30, -40, -40, -30, -30, -20,
+   -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30,
+   -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30},
 
-    // pstKingEG
-    {
-      -30,-20,-10,0,0,-10,-20,-30,
-      -20,-10,0,10,10,0,-10,-20,
-      -10,0,10,20,20,10,0,-10,
-      0,10,20,30,30,20,10,0,
-      0,10,20,30,30,20,10,0,
-      -10,0,10,20,20,10,0,-10,
-      -20,-10,0,10,10,0,-10,-20,
-      -30,-20,-10,0,0,-10,-20,-30
-    },
+  // pstKingEG
+  {-30, -20, -10, 0,  0,  -10, -20, -30, -20, -10, 0,   10, 10, 0,   -10, -20,
+   -10, 0,   10,  20, 20, 10,  0,   -10, 0,   10,  20,  30, 30, 20,  10,  0,
+   0,   10,  20,  30, 30, 20,  10,  0,   -10, 0,   10,  20, 20, 10,  0,   -10,
+   -20, -10, 0,   10, 10, 0,   -10, -20, -30, -20, -10, 0,  0,  -10, -20, -30},
 
-    // Mobility
-    3,3, 4,4, 2,2, 1,1,
+  // Mobility
+  3,
+  3,
+  4,
+  4,
+  2,
+  2,
+  1,
+  1,
 
-    // Bishop pair
-    30,20,
+  // Bishop pair
+  30,
+  20,
 
-    // Rook activity
-    15,
-    8,
+  // Rook activity
+  15,
+  8,
 
-    // Passed pawns
-    {0,10,20,30,40,60,80,0},
-    {0,20,40,60,80,120,160,0},
+  // Passed pawns
+  {0, 10, 20, 30, 40, 60, 80, 0},
+  {0, 20, 40, 60, 80, 120, 160, 0},
 
-    // King safety
-    10,
+  // King safety
+  10,
 
-    // King attack
-    8
-};
+  // King attack
+  8};
 
 static inline int mirror_sq(int sq) { return sq ^ 56; }
 
 // Evaluation
 int evaluate(const Board& pos) {
-    int mg = 0;
-    int eg = 0;
+    int mg    = 0;
+    int eg    = 0;
     int phase = 0;
 
     // ---------------- Material + PST ----------------
-    for (int c = 0; c < 2; c++) {
-        Color col = Color(c);
-        int sign = (col == WHITE ? 1 : -1);
+    for (int c = 0; c < 2; c++)
+    {
+        Color col  = Color(c);
+        int   sign = (col == WHITE ? 1 : -1);
 
-        for (int p = PAWN; p <= KING; p++) {
+        for (int p = PAWN; p <= KING; p++)
+        {
             Bitboard bb = pos.pieceBB[col][p];
 
-            int phaseWeight = (p == KNIGHT || p == BISHOP) ? 1 :
-                              (p == ROOK) ? 2 :
-                              (p == QUEEN) ? 4 : 0;
+            int phaseWeight = (p == KNIGHT || p == BISHOP) ? 1
+                            : (p == ROOK)                  ? 2
+                            : (p == QUEEN)                 ? 4
+                                                           : 0;
 
-            while (bb) {
+            while (bb)
+            {
                 int sq = pop_lsb(bb);
                 phase += phaseWeight;
 
@@ -200,28 +133,29 @@ int evaluate(const Board& pos) {
                 mg += sign * evalParams.pieceMG[p];
                 eg += sign * evalParams.pieceEG[p];
 
-                switch (p) {
-                case PAWN:
+                switch (p)
+                {
+                case PAWN :
                     mg += sign * evalParams.pstPawnMG[m];
                     eg += sign * evalParams.pstPawnEG[m];
                     break;
-                case KNIGHT:
+                case KNIGHT :
                     mg += sign * evalParams.pstKnightMG[m];
                     eg += sign * evalParams.pstKnightEG[m];
                     break;
-                case BISHOP:
+                case BISHOP :
                     mg += sign * evalParams.pstBishopMG[m];
                     eg += sign * evalParams.pstBishopEG[m];
                     break;
-                case ROOK:
+                case ROOK :
                     mg += sign * evalParams.pstRookMG[m];
                     eg += sign * evalParams.pstRookEG[m];
                     break;
-                case QUEEN:
+                case QUEEN :
                     mg += sign * evalParams.pstQueenMG[m];
                     eg += sign * evalParams.pstQueenEG[m];
                     break;
-                case KING:
+                case KING :
                     mg += sign * evalParams.pstKingMG[m];
                     eg += sign * evalParams.pstKingEG[m];
                     break;
@@ -233,27 +167,29 @@ int evaluate(const Board& pos) {
     // ---------------- Extra terms per side ----------------
     Bitboard occ = pos.occupiedBB;
 
-    for (int c = 0; c < 2; c++) {
-        Color col = Color(c);
-        int sign = (col == WHITE ? 1 : -1);
+    for (int c = 0; c < 2; c++)
+    {
+        Color col  = Color(c);
+        int   sign = (col == WHITE ? 1 : -1);
 
         Bitboard own = pos.colorBB[col];
 
-        Bitboard ourPawn = pos.pieceBB[col][PAWN];
+        Bitboard ourPawn   = pos.pieceBB[col][PAWN];
         Bitboard theirPawn = pos.pieceBB[!col][PAWN];
 
         Bitboard knight = pos.pieceBB[col][KNIGHT];
         Bitboard bishop = pos.pieceBB[col][BISHOP];
-        Bitboard rook = pos.pieceBB[col][ROOK];
-        Bitboard queen = pos.pieceBB[col][QUEEN];
+        Bitboard rook   = pos.pieceBB[col][ROOK];
+        Bitboard queen  = pos.pieceBB[col][QUEEN];
 
         // Mobility
         {
             // Knights
             Bitboard knightBB = knight;
 
-            while (knightBB) {
-                int sq = pop_lsb(knightBB);
+            while (knightBB)
+            {
+                int sq    = pop_lsb(knightBB);
                 int moves = popcount(attacks_knight(sq) & ~own);
                 mg += sign * moves * evalParams.knightMobMG;
                 eg += sign * moves * evalParams.knightMobEG;
@@ -262,8 +198,9 @@ int evaluate(const Board& pos) {
             // Bishops
             Bitboard bishopBB = bishop;
 
-            while (bishopBB) {
-                int sq = pop_lsb(bishopBB);
+            while (bishopBB)
+            {
+                int sq    = pop_lsb(bishopBB);
                 int moves = popcount(bishop_attack(sq, occ) & ~own);
                 mg += sign * moves * evalParams.bishopMobMG;
                 eg += sign * moves * evalParams.bishopMobEG;
@@ -272,8 +209,9 @@ int evaluate(const Board& pos) {
             // Rooks
             Bitboard rookBB = rook;
 
-            while (rookBB) {
-                int sq = pop_lsb(rookBB);
+            while (rookBB)
+            {
+                int sq    = pop_lsb(rookBB);
                 int moves = popcount(rook_attack(sq, occ) & ~own);
                 mg += sign * moves * evalParams.rookMobMG;
                 eg += sign * moves * evalParams.rookMobEG;
@@ -282,8 +220,9 @@ int evaluate(const Board& pos) {
             // Queens
             Bitboard queenBB = queen;
 
-            while (queenBB) {
-                int sq = pop_lsb(queenBB);
+            while (queenBB)
+            {
+                int sq    = pop_lsb(queenBB);
                 int moves = popcount(queen_attack(sq, occ) & ~own);
                 mg += sign * moves * evalParams.queenMobMG;
                 eg += sign * moves * evalParams.queenMobEG;
@@ -294,23 +233,22 @@ int evaluate(const Board& pos) {
         {
             Bitboard outpostKnights = knight;
 
-            while (outpostKnights) {
-                int sq = pop_lsb(outpostKnights);
+            while (outpostKnights)
+            {
+                int sq   = pop_lsb(outpostKnights);
                 int file = sq & 7;
                 int rank = sq / 8;
 
                 // Only reward knights in enemy territory.
-                if ((col == WHITE && rank < 4) ||
-                    (col == BLACK && rank > 3))
+                if ((col == WHITE && rank < 4) || (col == BLACK && rank > 3))
                     continue;
 
-                bool protectedByPawn =
-                    (ourPawn & attacks_pawn(Color(1 - c), sq)) != 0;
+                bool protectedByPawn = (ourPawn & attacks_pawn(Color(1 - c), sq)) != 0;
 
-                bool attackedByPawn =
-                    (theirPawn & attacks_pawn(col, sq)) != 0;
+                bool attackedByPawn = (theirPawn & attacks_pawn(col, sq)) != 0;
 
-                if (protectedByPawn && !attackedByPawn) {
+                if (protectedByPawn && !attackedByPawn)
+                {
                     mg += sign * 15;
                     eg += sign * 10;
                 }
@@ -318,7 +256,8 @@ int evaluate(const Board& pos) {
         }
 
         // Bishop pair
-        if (popcount(bishop) >= 2) {
+        if (popcount(bishop) >= 2)
+        {
             mg += sign * evalParams.bishopPairMG;
             eg += sign * evalParams.bishopPairEG;
         }
@@ -329,7 +268,8 @@ int evaluate(const Board& pos) {
 
             int count = popcount(rook & rank_mask[seventhRank]);
 
-            if (count) {
+            if (count)
+            {
                 int bonus = count * 20;
                 mg += sign * bonus;
                 eg += sign * bonus;
@@ -340,13 +280,14 @@ int evaluate(const Board& pos) {
         {
             Bitboard rookBB = rook;
 
-            while (rookBB) {
-                int sq = pop_lsb(rookBB);
+            while (rookBB)
+            {
+                int sq   = pop_lsb(rookBB);
                 int file = sq & 7;
 
                 Bitboard mask = file_mask[file];
 
-                bool usPawn = (ourPawn & mask) != 0;
+                bool usPawn   = (ourPawn & mask) != 0;
                 bool themPawn = (theirPawn & mask) != 0;
 
                 if (!usPawn && !themPawn)
@@ -359,18 +300,21 @@ int evaluate(const Board& pos) {
 
         // Doubled and isolated pawns
         {
-            for (int file = 0; file < 8; ++file) {
+            for (int file = 0; file < 8; ++file)
+            {
                 int count = popcount(ourPawn & file_mask[file]);
 
                 // Doubled pawns
-                if (count > 1) {
+                if (count > 1)
+                {
                     int penalty = (count - 1) * 12;
                     mg -= sign * penalty;
                     eg -= sign * penalty;
                 }
 
                 // Isolated pawns
-                if (count && !(ourPawn & adjacent_files_mask[file])) {
+                if (count && !(ourPawn & adjacent_files_mask[file]))
+                {
                     int penalty = count * 10;
                     mg -= sign * penalty;
                     eg -= sign * penalty;
@@ -382,13 +326,15 @@ int evaluate(const Board& pos) {
         {
             Bitboard bb = ourPawn;
 
-            while (bb) {
-                int sq = pop_lsb(bb);
+            while (bb)
+            {
+                int sq   = pop_lsb(bb);
                 int rank = (sq >> 3) ^ (col == BLACK ? 7 : 0);
 
                 Bitboard mask = passed_mask[col][sq];
 
-                if (!(theirPawn & mask)) {
+                if (!(theirPawn & mask))
+                {
                     mg += sign * evalParams.passedPawnMG[rank];
                     eg += sign * evalParams.passedPawnEG[rank];
                 }
@@ -398,13 +344,15 @@ int evaluate(const Board& pos) {
         // King safety: pawn shield
         {
             int kingSq = pos.kingSq[col];
-            int file = kingSq & 7;
+            int file   = kingSq & 7;
 
             int missing = 0;
 
-            for (int df = -1; df <= 1; df++) {
+            for (int df = -1; df <= 1; df++)
+            {
                 int f = file + df;
-                if (f < 0 || f > 7) continue;
+                if (f < 0 || f > 7)
+                    continue;
 
                 int sq = (col == WHITE ? 8 + f : 48 + f);
 
@@ -420,8 +368,7 @@ int evaluate(const Board& pos) {
         {
             int kingSq = pos.kingSq[col];
 
-            Bitboard kingZone = attacks_king(kingSq)
-                | (1ULL << kingSq);
+            Bitboard kingZone = attacks_king(kingSq) | (1ULL << kingSq);
 
             Bitboard enemyAttacks = 0;
 
@@ -429,25 +376,29 @@ int evaluate(const Board& pos) {
 
             Bitboard enemyKnights = pos.pieceBB[enemy][KNIGHT];
             Bitboard enemyBishops = pos.pieceBB[enemy][BISHOP];
-            Bitboard enemyRooks = pos.pieceBB[enemy][ROOK];
-            Bitboard enemyQueens = pos.pieceBB[enemy][QUEEN];
+            Bitboard enemyRooks   = pos.pieceBB[enemy][ROOK];
+            Bitboard enemyQueens  = pos.pieceBB[enemy][QUEEN];
 
-            while (enemyKnights) {
+            while (enemyKnights)
+            {
                 int sq = pop_lsb(enemyKnights);
                 enemyAttacks |= attacks_knight(sq);
             }
 
-            while (enemyBishops) {
+            while (enemyBishops)
+            {
                 int sq = pop_lsb(enemyBishops);
                 enemyAttacks |= bishop_attack(sq, occ);
             }
 
-            while (enemyRooks) {
+            while (enemyRooks)
+            {
                 int sq = pop_lsb(enemyRooks);
                 enemyAttacks |= rook_attack(sq, occ);
             }
 
-            while (enemyQueens) {
+            while (enemyQueens)
+            {
                 int sq = pop_lsb(enemyQueens);
                 enemyAttacks |= queen_attack(sq, occ);
             }
@@ -456,11 +407,10 @@ int evaluate(const Board& pos) {
 
             mg -= sign * attackedSquares * evalParams.kingAttackMG;
         }
-
     }
 
     // ---------------- Tapered eval ----------------
-    phase = std::min(phase, 24);
+    phase     = std::min(phase, 24);
     int score = (mg * phase + eg * (24 - phase)) / 24;
 
     return (pos.stm == WHITE ? score : -score);

@@ -8,7 +8,7 @@
 // Move ordering for printing
 static int move_sort_key(const Board& pos, Move m) {
     int from = from_sq(m);
-    int to = to_sq(m);
+    int to   = to_sq(m);
 
     // Get the moving piece from the board
     Piece pt = pos.piece_at(from);
@@ -53,18 +53,22 @@ static char piece_to_fen(Piece p, Color c) {
 std::string board_to_fen(const Board& pos) {
     std::string fen;
 
-    for (int rank = 7; rank >= 0; rank--) {
+    for (int rank = 7; rank >= 0; rank--)
+    {
         int empty = 0;
-        for (int file = 0; file < 8; file++) {
-            int sq = rank * 8 + file;
-            Piece p = pos.piece_at(sq);
+        for (int file = 0; file < 8; file++)
+        {
+            int   sq = rank * 8 + file;
+            Piece p  = pos.piece_at(sq);
 
-            if (p == NO_PIECE) {
+            if (p == NO_PIECE)
+            {
                 empty++;
                 continue;
             }
 
-            if (empty > 0) {
+            if (empty > 0)
+            {
                 fen += char('0' + empty);
                 empty = 0;
             }
@@ -80,16 +84,21 @@ std::string board_to_fen(const Board& pos) {
     fen += (pos.stm == WHITE ? " w " : " b ");
 
     std::string c = "";
-    if (pos.castling & 1) c += 'K';
-    if (pos.castling & 2) c += 'Q';
-    if (pos.castling & 4) c += 'k';
-    if (pos.castling & 8) c += 'q';
+    if (pos.castling & 1)
+        c += 'K';
+    if (pos.castling & 2)
+        c += 'Q';
+    if (pos.castling & 4)
+        c += 'k';
+    if (pos.castling & 8)
+        c += 'q';
     fen += (c.empty() ? "-" : c);
     fen += ' ';
 
     if (pos.epSquare == -1)
         fen += "- ";
-    else {
+    else
+    {
         int f = pos.epSquare & 7;
         int r = pos.epSquare >> 3;
         fen += char('a' + f);
@@ -113,8 +122,9 @@ uint64_t perft(Board& pos, int depth) {
 
     uint64_t nodes = 0;
 
-    for (int i = 0; i < list.size; ++i) {
-        Move m = list.moves[i];
+    for (int i = 0; i < list.size; ++i)
+    {
+        Move  m = list.moves[i];
         State st;
 
         pos.make_move(m, st);
@@ -133,8 +143,9 @@ uint64_t perft_divide(Board& pos, int depth) {
 
     auto global_start = std::chrono::high_resolution_clock::now();
 
-    for (int i = 0; i < list.size; ++i) {
-        Move m = list.moves[i];
+    for (int i = 0; i < list.size; ++i)
+    {
+        Move  m = list.moves[i];
         State st;
 
         auto start = std::chrono::high_resolution_clock::now();
@@ -143,27 +154,22 @@ uint64_t perft_divide(Board& pos, int depth) {
         uint64_t n = perft(pos, depth - 1);
         pos.unmake_move(st);
 
-        auto end = std::chrono::high_resolution_clock::now();
-        double ms = std::chrono::duration<double, std::milli>(end - start).count();
+        auto   end = std::chrono::high_resolution_clock::now();
+        double ms  = std::chrono::duration<double, std::milli>(end - start).count();
         double nps = (ms > 0 ? (n * 1000.0) / ms : 0);
 
-        printf("%s: %llu  (%.3f ms, %.2f nps)\n",
-            move_to_string(m),
-            (unsigned long long)n,
-            ms,
-            nps);
+        printf("%s: %llu  (%.3f ms, %.2f nps)\n", move_to_string(m), (unsigned long long) n, ms,
+               nps);
 
         total += n;
     }
 
-    auto global_end = std::chrono::high_resolution_clock::now();
-    double total_ms = std::chrono::duration<double, std::milli>(global_end - global_start).count();
+    auto   global_end = std::chrono::high_resolution_clock::now();
+    double total_ms  = std::chrono::duration<double, std::milli>(global_end - global_start).count();
     double total_nps = (total_ms > 0 ? (total * 1000.0) / total_ms : 0);
 
-    printf("Nodes searched: %llu  (%.3f ms, %.2f nps)\n",
-        (unsigned long long)total,
-        total_ms,
-        total_nps);
+    printf("Nodes searched: %llu  (%.3f ms, %.2f nps)\n", (unsigned long long) total, total_ms,
+           total_nps);
 
     return total;
 }
@@ -172,7 +178,8 @@ uint64_t perft_divide(Board& pos, int depth) {
 void perft_break(Board& pos, int depth) {
     RefMoveList ref = load_reference_for_depth(board_to_fen(pos), depth);
 
-    if (ref.empty()) {
+    if (ref.empty())
+    {
         printf("No reference table for this position/depth.\n");
         return;
     }
@@ -187,23 +194,21 @@ void perft_break(Board& pos, int depth) {
         ordered.push_back(list.moves[i]);
 
     std::sort(ordered.begin(), ordered.end(),
-        [&](Move a, Move b) {
-            return move_sort_key(pos, a) < 
-                   move_sort_key(pos, b);
-        });
+              [&](Move a, Move b) { return move_sort_key(pos, a) < move_sort_key(pos, b); });
 
     std::unordered_map<std::string, uint64_t> refMap;
     for (auto& r : ref)
         refMap[r.moveStr] = r.nodes;
 
     uint64_t total_engine = 0;
-    uint64_t total_ref = 0;
+    uint64_t total_ref    = 0;
 
     auto global_start = std::chrono::high_resolution_clock::now();
 
     printf("\n=== FULL MOVE COMPARISON ===\n");
 
-    for (Move m : ordered) {
+    for (Move m : ordered)
+    {
         std::string key = move_to_string(m);
 
         uint64_t refNodes = refMap.count(key) ? refMap[key] : 0;
@@ -218,51 +223,40 @@ void perft_break(Board& pos, int depth) {
 
         pos.unmake_move(st);
 
-        auto end = std::chrono::high_resolution_clock::now();
-        double ms = std::chrono::duration<double, std::milli>(end - start).count();
+        auto   end = std::chrono::high_resolution_clock::now();
+        double ms  = std::chrono::duration<double, std::milli>(end - start).count();
         double nps = (ms > 0 ? (engNodes * 1000.0) / ms : 0);
 
         total_engine += engNodes;
         total_ref += refNodes;
 
         if (engNodes == refNodes)
-            printf("OK: %s  nodes=%llu  (%.3f ms, %.2f nps)\n",
-                key.c_str(),
-                (unsigned long long)engNodes,
-                ms,
-                nps);
+            printf("OK: %s  nodes=%llu  (%.3f ms, %.2f nps)\n", key.c_str(),
+                   (unsigned long long) engNodes, ms, nps);
         else
-            printf("WRONG NODE COUNT: %s  ref=%llu  eng=%llu  (%.3f ms, %.2f nps)\n",
-                key.c_str(),
-                (unsigned long long)refNodes,
-                (unsigned long long)engNodes,
-                ms,
-                nps);
+            printf("WRONG NODE COUNT: %s  ref=%llu  eng=%llu  (%.3f ms, %.2f nps)\n", key.c_str(),
+                   (unsigned long long) refNodes, (unsigned long long) engNodes, ms, nps);
     }
 
-    auto global_end = std::chrono::high_resolution_clock::now();
-    double total_ms = std::chrono::duration<double, std::milli>(global_end - global_start).count();
+    auto   global_end = std::chrono::high_resolution_clock::now();
+    double total_ms  = std::chrono::duration<double, std::milli>(global_end - global_start).count();
     double total_nps = (total_ms > 0 ? (total_engine * 1000.0) / total_ms : 0);
 
-    printf("\nReference total: %llu\n", (unsigned long long)total_ref);
-    printf("Engine total:    %llu  (%.3f ms, %.2f nps)\n\n",
-        (unsigned long long)total_engine,
-        total_ms,
-        total_nps);
+    printf("\nReference total: %llu\n", (unsigned long long) total_ref);
+    printf("Engine total:    %llu  (%.3f ms, %.2f nps)\n\n", (unsigned long long) total_engine,
+           total_ms, total_nps);
 }
 
-struct PerftSuiteTest
-{
+struct PerftSuiteTest {
     const char* name;
     const char* fen;
-    int maxDepth;
+    int         maxDepth;
 };
 
-struct PerftSuiteConfig
-{
-    const char* name;
+struct PerftSuiteConfig {
+    const char*           name;
     const PerftSuiteTest* tests;
-    int testCount;
+    int                   testCount;
 };
 
 // Suite runner
@@ -286,7 +280,8 @@ static void run_perft_suite(const PerftSuiteConfig& config) {
         {
             RefMoveList ref = load_reference_for_depth(test.fen, depth);
 
-            if (ref.empty()) {
+            if (ref.empty())
+            {
                 printf("  D%d: NO REFERENCE\n", depth);
 
                 ++failed;
@@ -304,7 +299,7 @@ static void run_perft_suite(const PerftSuiteConfig& config) {
             for (const auto& r : ref)
                 refMap[r.moveStr] = r.nodes;
 
-            uint64_t engineTotal = 0;
+            uint64_t engineTotal    = 0;
             uint64_t referenceTotal = 0;
 
             bool depthPassed = true;
@@ -314,7 +309,7 @@ static void run_perft_suite(const PerftSuiteConfig& config) {
             // Compare every legal root move
             for (int i = 0; i < list.size; ++i)
             {
-                Move m = list.moves[i];
+                Move        m       = list.moves[i];
                 std::string moveStr = move_to_string(m);
 
                 State st;
@@ -332,11 +327,8 @@ static void run_perft_suite(const PerftSuiteConfig& config) {
                 if (it == refMap.end())
                 {
                     printf("  D%d FAIL: unexpected move %s "
-                        "(engine=%llu)\n",
-                        depth,
-                        moveStr.c_str(),
-                        (unsigned long long)nodes
-                    );
+                           "(engine=%llu)\n",
+                           depth, moveStr.c_str(), (unsigned long long) nodes);
 
                     depthPassed = false;
                     continue;
@@ -349,13 +341,10 @@ static void run_perft_suite(const PerftSuiteConfig& config) {
                 if (nodes != expected)
                 {
                     printf("  D%d FAIL: %s "
-                        "expected=%llu "
-                        "actual=%llu\n",
-                        depth,
-                        moveStr.c_str(),
-                        (unsigned long long)expected,
-                        (unsigned long long)nodes
-                    );
+                           "expected=%llu "
+                           "actual=%llu\n",
+                           depth, moveStr.c_str(), (unsigned long long) expected,
+                           (unsigned long long) nodes);
 
                     depthPassed = false;
                 }
@@ -378,11 +367,8 @@ static void run_perft_suite(const PerftSuiteConfig& config) {
                 if (!found)
                 {
                     printf("  D%d FAIL: missing move %s "
-                        "(expected=%llu)\n",
-                        depth,
-                        r.moveStr.c_str(),
-                        (unsigned long long)r.nodes
-                    );
+                           "(expected=%llu)\n",
+                           depth, r.moveStr.c_str(), (unsigned long long) r.nodes);
 
                     depthPassed = false;
                     referenceTotal += r.nodes;
@@ -399,27 +385,19 @@ static void run_perft_suite(const PerftSuiteConfig& config) {
             if (depthPassed && engineTotal == referenceTotal)
             {
                 printf("  D%d PASS: %llu nodes "
-                    "(%.3f ms, %.2f nps)\n",
-                    depth,
-                    (unsigned long long)engineTotal,
-                    ms,
-                    nps
-                );
+                       "(%.3f ms, %.2f nps)\n",
+                       depth, (unsigned long long) engineTotal, ms, nps);
 
                 ++passed;
             }
             else
             {
                 printf("  D%d FAIL: "
-                    "reference=%llu "
-                    "engine=%llu "
-                    "(%.3f ms, %.2f nps)\n",
-                    depth,
-                    (unsigned long long)referenceTotal,
-                    (unsigned long long)engineTotal,
-                    ms,
-                    nps
-                );
+                       "reference=%llu "
+                       "engine=%llu "
+                       "(%.3f ms, %.2f nps)\n",
+                       depth, (unsigned long long) referenceTotal, (unsigned long long) engineTotal,
+                       ms, nps);
 
                 ++failed;
             }
@@ -435,67 +413,44 @@ static void run_perft_suite(const PerftSuiteConfig& config) {
     else
         printf("PERFT SUITE: FAIL\n");
 
-    printf(
-        "Tests: %d  Passed: %d  Failed: %d\n",
-        passed + failed,
-        passed,
-        failed
-    );
+    printf("Tests: %d  Passed: %d  Failed: %d\n", passed + failed, passed, failed);
 
     printf("============================================================\n");
     std::fflush(stdout);
 }
 
 // Fast
-void run_perft_suite_fast()
-{
-    static const PerftSuiteTest tests[] = {
-        { "STARTPOS", FEN_STARTPOS, 5 },
-        { "FEN1",     FEN_1,        4 },
-        { "FEN2",     FEN_2,        6 },
-        { "FEN3",     FEN_3,        5 },
-        { "FEN4",     FEN_4,        4 },
-        { "FEN5",     FEN_5,        4 }
-    };
+void run_perft_suite_fast() {
+    static const PerftSuiteTest tests[] = {{"STARTPOS", FEN_STARTPOS, 5},
+                                           {"FEN1", FEN_1, 4},
+                                           {"FEN2", FEN_2, 6},
+                                           {"FEN3", FEN_3, 5},
+                                           {"FEN4", FEN_4, 4},
+                                           {"FEN5", FEN_5, 4}};
 
-    run_perft_suite({"FAST",
-        tests,
-        sizeof(tests) / sizeof(tests[0])
-        });
+    run_perft_suite({"FAST", tests, sizeof(tests) / sizeof(tests[0])});
 }
 
 // Long
-void run_perft_suite_long()
-{
-    static const PerftSuiteTest tests[] = {
-        { "STARTPOS", FEN_STARTPOS, 6 },
-        { "FEN1",     FEN_1,        5 },
-        { "FEN2",     FEN_2,        7 },
-        { "FEN3",     FEN_3,        6 },
-        { "FEN4",     FEN_4,        5 },
-        { "FEN5",     FEN_5,        5 }
-    };
+void run_perft_suite_long() {
+    static const PerftSuiteTest tests[] = {{"STARTPOS", FEN_STARTPOS, 6},
+                                           {"FEN1", FEN_1, 5},
+                                           {"FEN2", FEN_2, 7},
+                                           {"FEN3", FEN_3, 6},
+                                           {"FEN4", FEN_4, 5},
+                                           {"FEN5", FEN_5, 5}};
 
-    run_perft_suite({"LONG",
-        tests,
-        sizeof(tests) / sizeof(tests[0])
-        });
+    run_perft_suite({"LONG", tests, sizeof(tests) / sizeof(tests[0])});
 }
 
 // Very long
-void run_perft_suite_very_long()
-{
-    static const PerftSuiteTest tests[] = {
-        { "STARTPOS", FEN_STARTPOS, 7 },
-        { "FEN1",     FEN_1,        6 },
-        { "FEN2",     FEN_2,        8 },
-        { "FEN3",     FEN_3,        7 },
-        { "FEN4",     FEN_4,        6 },
-        { "FEN5",     FEN_5,        6 }
-    };
+void run_perft_suite_very_long() {
+    static const PerftSuiteTest tests[] = {{"STARTPOS", FEN_STARTPOS, 7},
+                                           {"FEN1", FEN_1, 6},
+                                           {"FEN2", FEN_2, 8},
+                                           {"FEN3", FEN_3, 7},
+                                           {"FEN4", FEN_4, 6},
+                                           {"FEN5", FEN_5, 6}};
 
-    run_perft_suite({"VERY LONG",
-        tests,
-        sizeof(tests) / sizeof(tests[0])
-        });
+    run_perft_suite({"VERY LONG", tests, sizeof(tests) / sizeof(tests[0])});
 }

@@ -1,48 +1,52 @@
 #include "movegen.h"
 
 // Helpers
-static inline int file_of(int sq) { return sq & 7; }
-static inline int rank_of(int sq) { return sq >> 3; }
+static inline int  file_of(int sq) { return sq & 7; }
+static inline int  rank_of(int sq) { return sq >> 3; }
 static inline bool on_board(int sq) { return sq >= 0 && sq < 64; }
 
 // Directions for ray-walks
-static const int DIRS_ORTHO[4] = { 8, -8, 1, -1 };
-static const int DIRS_DIAG[4] = { 9, 7, -7, -9 };
-static const int DIRS_ALL[8] = { 8, -8, 1, -1, 9, 7, -7, -9 };
+static const int DIRS_ORTHO[4] = {8, -8, 1, -1};
+static const int DIRS_DIAG[4]  = {9, 7, -7, -9};
+static const int DIRS_ALL[8]   = {8, -8, 1, -1, 9, 7, -7, -9};
 
 // Pseudo-legal move generation
 void generate_pseudo(const Board& pos, MoveList& list) {
     list.size = 0;
 
-    Color us = pos.stm;
+    Color us   = pos.stm;
     Color them = Color(us ^ 1);
 
-    Bitboard usBB = pos.colorBB[us];
+    Bitboard usBB   = pos.colorBB[us];
     Bitboard themBB = pos.colorBB[them];
-    Bitboard occ = pos.occupiedBB;
+    Bitboard occ    = pos.occupiedBB;
 
     // Pawns
-    Bitboard pawns = pos.pieceBB[us][PAWN];
-    int      push = (us == WHITE ? 8 : -8);
+    Bitboard pawns     = pos.pieceBB[us][PAWN];
+    int      push      = (us == WHITE ? 8 : -8);
     int      promoRank = (us == WHITE ? 6 : 1);
 
-    while (pawns) {
+    while (pawns)
+    {
         int from = pop_lsb(pawns);
-        int r = rank_of(from);
-        int f = file_of(from);
+        int r    = rank_of(from);
+        int f    = file_of(from);
 
         // Single push
         Bitboard single = PAWN_PUSH[us][from];
-        if (single && !(occ & single)) {
+        if (single && !(occ & single))
+        {
             int to = from + push;
 
-            if (r == promoRank) {
+            if (r == promoRank)
+            {
                 list.moves[list.size++] = make_move(from, to, PROMO_Q, FLAG_NONE);
                 list.moves[list.size++] = make_move(from, to, PROMO_R, FLAG_NONE);
                 list.moves[list.size++] = make_move(from, to, PROMO_B, FLAG_NONE);
                 list.moves[list.size++] = make_move(from, to, PROMO_N, FLAG_NONE);
             }
-            else {
+            else
+            {
                 list.moves[list.size++] = make_move(from, to, PROMO_NONE, FLAG_NONE);
 
                 // Double push
@@ -57,16 +61,20 @@ void generate_pseudo(const Board& pos, MoveList& list) {
         int capR = from + push + 1;
 
         // Left capture
-        if (f != 0 && on_board(capL)) {
+        if (f != 0 && on_board(capL))
+        {
             Bitboard bb = 1ULL << capL;
-            if (themBB & bb) {
-                if (r == promoRank) {
+            if (themBB & bb)
+            {
+                if (r == promoRank)
+                {
                     list.moves[list.size++] = make_move(from, capL, PROMO_Q, FLAG_CAPTURE);
                     list.moves[list.size++] = make_move(from, capL, PROMO_R, FLAG_CAPTURE);
                     list.moves[list.size++] = make_move(from, capL, PROMO_B, FLAG_CAPTURE);
                     list.moves[list.size++] = make_move(from, capL, PROMO_N, FLAG_CAPTURE);
                 }
-                else {
+                else
+                {
                     list.moves[list.size++] = make_move(from, capL, PROMO_NONE, FLAG_CAPTURE);
                 }
             }
@@ -75,16 +83,20 @@ void generate_pseudo(const Board& pos, MoveList& list) {
         }
 
         // Right capture
-        if (f != 7 && on_board(capR)) {
+        if (f != 7 && on_board(capR))
+        {
             Bitboard bb = 1ULL << capR;
-            if (themBB & bb) {
-                if (r == promoRank) {
+            if (themBB & bb)
+            {
+                if (r == promoRank)
+                {
                     list.moves[list.size++] = make_move(from, capR, PROMO_Q, FLAG_CAPTURE);
                     list.moves[list.size++] = make_move(from, capR, PROMO_R, FLAG_CAPTURE);
                     list.moves[list.size++] = make_move(from, capR, PROMO_B, FLAG_CAPTURE);
                     list.moves[list.size++] = make_move(from, capR, PROMO_N, FLAG_CAPTURE);
                 }
-                else {
+                else
+                {
                     list.moves[list.size++] = make_move(from, capR, PROMO_NONE, FLAG_CAPTURE);
                 }
             }
@@ -95,48 +107,49 @@ void generate_pseudo(const Board& pos, MoveList& list) {
 
     // Knights
     Bitboard knights = pos.pieceBB[us][KNIGHT];
-    while (knights) {
-        int from = pop_lsb(knights);
+    while (knights)
+    {
+        int      from  = pop_lsb(knights);
         Bitboard moves = KNIGHT_ATTACKS[from] & ~usBB;
-        while (moves) {
-            int to = pop_lsb(moves);
-            int flags = (themBB & (1ULL << to)) ? FLAG_CAPTURE : FLAG_NONE;
+        while (moves)
+        {
+            int to                  = pop_lsb(moves);
+            int flags               = (themBB & (1ULL << to)) ? FLAG_CAPTURE : FLAG_NONE;
             list.moves[list.size++] = make_move(from, to, PROMO_NONE, flags);
         }
     }
 
     // King
-    int ksq = pos.kingSq[us];
-    Bitboard km = KING_ATTACKS[ksq] & ~usBB;
-    while (km) {
-        int to = pop_lsb(km);
-        int flags = (themBB & (1ULL << to)) ? FLAG_CAPTURE : FLAG_NONE;
+    int      ksq = pos.kingSq[us];
+    Bitboard km  = KING_ATTACKS[ksq] & ~usBB;
+    while (km)
+    {
+        int to                  = pop_lsb(km);
+        int flags               = (themBB & (1ULL << to)) ? FLAG_CAPTURE : FLAG_NONE;
         list.moves[list.size++] = make_move(ksq, to, PROMO_NONE, flags);
     }
 
     // Castling (pseudo-legal: emptiness + rights; legality checked in generate_legal/make_move)
-    if (us == WHITE) {
-        if ((pos.castling & CASTLE_WK) &&
-            !(occ & ((1ULL << 5) | (1ULL << 6))))
+    if (us == WHITE)
+    {
+        if ((pos.castling & CASTLE_WK) && !(occ & ((1ULL << 5) | (1ULL << 6))))
         {
             list.moves[list.size++] = make_move(4, 6, PROMO_NONE, FLAG_CASTLING);
         }
 
-        if ((pos.castling & CASTLE_WQ) &&
-            !(occ & ((1ULL << 1) | (1ULL << 2) | (1ULL << 3))))
+        if ((pos.castling & CASTLE_WQ) && !(occ & ((1ULL << 1) | (1ULL << 2) | (1ULL << 3))))
         {
             list.moves[list.size++] = make_move(4, 2, PROMO_NONE, FLAG_CASTLING);
         }
     }
-    else {
-        if ((pos.castling & CASTLE_BK) &&
-            !(occ & ((1ULL << 61) | (1ULL << 62))))
+    else
+    {
+        if ((pos.castling & CASTLE_BK) && !(occ & ((1ULL << 61) | (1ULL << 62))))
         {
             list.moves[list.size++] = make_move(60, 62, PROMO_NONE, FLAG_CASTLING);
         }
 
-        if ((pos.castling & CASTLE_BQ) &&
-            !(occ & ((1ULL << 57) | (1ULL << 58) | (1ULL << 59))))
+        if ((pos.castling & CASTLE_BQ) && !(occ & ((1ULL << 57) | (1ULL << 58) | (1ULL << 59))))
         {
             list.moves[list.size++] = make_move(60, 58, PROMO_NONE, FLAG_CASTLING);
         }
@@ -144,119 +157,130 @@ void generate_pseudo(const Board& pos, MoveList& list) {
 
     // Bishops
     Bitboard bishops = pos.pieceBB[us][BISHOP];
-    while (bishops) {
-        int from = pop_lsb(bishops);
+    while (bishops)
+    {
+        int      from  = pop_lsb(bishops);
         Bitboard moves = bishop_attack(from, occ) & ~usBB;
-        while (moves) {
-            int to = pop_lsb(moves);
-            int flags = (themBB & (1ULL << to)) ? FLAG_CAPTURE : FLAG_NONE;
+        while (moves)
+        {
+            int to                  = pop_lsb(moves);
+            int flags               = (themBB & (1ULL << to)) ? FLAG_CAPTURE : FLAG_NONE;
             list.moves[list.size++] = make_move(from, to, PROMO_NONE, flags);
         }
     }
 
     // Rooks
     Bitboard rooks = pos.pieceBB[us][ROOK];
-    while (rooks) {
-        int from = pop_lsb(rooks);
+    while (rooks)
+    {
+        int      from  = pop_lsb(rooks);
         Bitboard moves = rook_attack(from, occ) & ~usBB;
-        while (moves) {
-            int to = pop_lsb(moves);
-            int flags = (themBB & (1ULL << to)) ? FLAG_CAPTURE : FLAG_NONE;
+        while (moves)
+        {
+            int to                  = pop_lsb(moves);
+            int flags               = (themBB & (1ULL << to)) ? FLAG_CAPTURE : FLAG_NONE;
             list.moves[list.size++] = make_move(from, to, PROMO_NONE, flags);
         }
     }
 
     // Queens
     Bitboard queens = pos.pieceBB[us][QUEEN];
-    while (queens) {
-        int from = pop_lsb(queens);
+    while (queens)
+    {
+        int      from  = pop_lsb(queens);
         Bitboard moves = queen_attack(from, occ) & ~usBB;
-        while (moves) {
-            int to = pop_lsb(moves);
-            int flags = (themBB & (1ULL << to)) ? FLAG_CAPTURE : FLAG_NONE;
+        while (moves)
+        {
+            int to                  = pop_lsb(moves);
+            int flags               = (themBB & (1ULL << to)) ? FLAG_CAPTURE : FLAG_NONE;
             list.moves[list.size++] = make_move(from, to, PROMO_NONE, flags);
         }
     }
 }
 
 // Pins + checkmask
-static void compute_pins_and_checkmask(
-    const Board& pos,
-    Color us,
-    Bitboard& pinned,
-    Bitboard pinRay[64],
-    Bitboard& checkmask,
-    bool& inCheck,
-    bool& doubleCheck)
-{
+static void compute_pins_and_checkmask(const Board& pos,
+                                       Color        us,
+                                       Bitboard&    pinned,
+                                       Bitboard     pinRay[64],
+                                       Bitboard&    checkmask,
+                                       bool&        inCheck,
+                                       bool&        doubleCheck) {
     Color them = Color(us ^ 1);
-    int ksq = pos.kingSq[us];
+    int   ksq  = pos.kingSq[us];
 
-    Bitboard occ = pos.occupiedBB;
-    Bitboard usBB = pos.colorBB[us];
+    Bitboard occ    = pos.occupiedBB;
+    Bitboard usBB   = pos.colorBB[us];
     Bitboard themBB = pos.colorBB[them];
 
-    pinned = 0;
-    checkmask = ~0ULL;
-    inCheck = false;
+    pinned      = 0;
+    checkmask   = ~0ULL;
+    inCheck     = false;
     doubleCheck = false;
 
-    Bitboard checkers = 0;
-    bool slidingChecker = false;
+    Bitboard checkers       = 0;
+    bool     slidingChecker = false;
 
     // Pawn checks
     Bitboard enemyPawns = pos.pieceBB[them][PAWN];
-    Bitboard pawnAtk = PAWN_ATTACKS[them ^ 1][ksq];
-    Bitboard pawnChk = pawnAtk & enemyPawns;
+    Bitboard pawnAtk    = PAWN_ATTACKS[them ^ 1][ksq];
+    Bitboard pawnChk    = pawnAtk & enemyPawns;
     if (pawnChk)
         checkers |= pawnChk;
 
     // Knight checks
     Bitboard enemyKnights = pos.pieceBB[them][KNIGHT];
-    Bitboard knightChk = KNIGHT_ATTACKS[ksq] & enemyKnights;
+    Bitboard knightChk    = KNIGHT_ATTACKS[ksq] & enemyKnights;
     if (knightChk)
         checkers |= knightChk;
 
     // King adjacency
     Bitboard enemyKing = pos.pieceBB[them][KING];
-    Bitboard kingChk = KING_ATTACKS[ksq] & enemyKing;
+    Bitboard kingChk   = KING_ATTACKS[ksq] & enemyKing;
     if (kingChk)
         checkers |= kingChk;
 
     // Sliding checks + pins
-    for (int d = 0; d < 8; ++d) {
+    for (int d = 0; d < 8; ++d)
+    {
         int dir = DIRS_ALL[d];
-        int sq = ksq + dir;
+        int sq  = ksq + dir;
 
-        Bitboard rayMask = 0;
-        int firstFriend = -1;
+        Bitboard rayMask     = 0;
+        int      firstFriend = -1;
 
-        while (on_board(sq)) {
+        while (on_board(sq))
+        {
             int fDiff = file_of(sq) - file_of(sq - dir);
-            if (fDiff > 1 || fDiff < -1) break;
+            if (fDiff > 1 || fDiff < -1)
+                break;
 
             Bitboard bb = 1ULL << sq;
 
-            if (usBB & bb) {
-                if (firstFriend != -1) break;
+            if (usBB & bb)
+            {
+                if (firstFriend != -1)
+                    break;
                 firstFriend = sq;
             }
-            else if (themBB & bb) {
+            else if (themBB & bb)
+            {
                 bool diagDir = (d >= 4);
 
-                Bitboard sliders = diagDir
-                    ? (pos.pieceBB[them][BISHOP] | pos.pieceBB[them][QUEEN])
-                    : (pos.pieceBB[them][ROOK] | pos.pieceBB[them][QUEEN]);
+                Bitboard sliders = diagDir ? (pos.pieceBB[them][BISHOP] | pos.pieceBB[them][QUEEN])
+                                           : (pos.pieceBB[them][ROOK] | pos.pieceBB[them][QUEEN]);
 
                 if (!(sliders & bb))
                     break;
 
-                if (firstFriend == -1) {
+                if (firstFriend == -1)
+                {
                     checkers |= bb;
                     checkmask &= (rayMask | bb);
                     slidingChecker = true;
                 }
-                else {
+                else
+                {
                     pinned |= (1ULL << firstFriend);
                     pinRay[firstFriend] = (rayMask | bb);
                 }
@@ -268,7 +292,8 @@ static void compute_pins_and_checkmask(
         }
     }
 
-    if (checkers) {
+    if (checkers)
+    {
         inCheck = true;
 
         doubleCheck = popcount(checkers) > 1;
@@ -285,27 +310,28 @@ void generate_legal(Board& pos, MoveList& list) {
 
     list.size = 0;
 
-    Color us = pos.stm;
+    Color us   = pos.stm;
     Color them = Color(us ^ 1);
 
     Bitboard pinned = 0;
     Bitboard pinRay[64];
     Bitboard checkmask;
-    bool inCheck, doubleCheck;
+    bool     inCheck, doubleCheck;
 
     compute_pins_and_checkmask(pos, us, pinned, pinRay, checkmask, inCheck, doubleCheck);
 
     int ksq = pos.kingSq[us];
 
-    for (int i = 0; i < pseudo.size; ++i) {
+    for (int i = 0; i < pseudo.size; ++i)
+    {
         Move m = pseudo.moves[i];
 
-        int from = from_sq(m);
-        int to = to_sq(m);
+        int from  = from_sq(m);
+        int to    = to_sq(m);
         int flags = flags_of(m);
 
         Bitboard fromBB = 1ULL << from;
-        Bitboard toBB = 1ULL << to;
+        Bitboard toBB   = 1ULL << to;
 
         bool kingMove = (from == ksq);
 
@@ -314,8 +340,10 @@ void generate_legal(Board& pos, MoveList& list) {
             continue;
 
         // King moves
-        if (kingMove) {
-            if (flags == FLAG_CASTLING) {
+        if (kingMove)
+        {
+            if (flags == FLAG_CASTLING)
+            {
                 int mid = (to + ksq) / 2;
 
                 if (pos.square_attacked(ksq, them))
@@ -327,7 +355,8 @@ void generate_legal(Board& pos, MoveList& list) {
                 if (pos.square_attacked(to, them))
                     continue;
             }
-            else {
+            else
+            {
                 State st;
 
                 if (!pos.make_move(m, st))
@@ -357,7 +386,8 @@ void generate_legal(Board& pos, MoveList& list) {
         // Therefore ordinary pin/checkmask geometry
         // is not sufficient.
         // ----------------------------------------
-        if (flags == FLAG_ENPASSANT) {
+        if (flags == FLAG_ENPASSANT)
+        {
             State st;
 
             if (!pos.make_move(m, st))
@@ -379,7 +409,8 @@ void generate_legal(Board& pos, MoveList& list) {
             continue;
 
         // Pinned piece
-        if (pinned & fromBB) {
+        if (pinned & fromBB)
+        {
             if (!(toBB & pinRay[from]))
                 continue;
         }
