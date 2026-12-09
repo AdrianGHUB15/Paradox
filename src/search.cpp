@@ -417,6 +417,7 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
 
             if (verif >= beta)
                 return nullValue;
+        }
     }
 
     // Razoring
