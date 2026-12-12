@@ -268,10 +268,23 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
         return 0;
     }
 
+    uint64_t key = pos.hash;
+
+    int  ttScore;
+    Move ttMove = 0;
+
+    int originalAlpha = alpha;
+
+    if (tt_probe_qs(key, ply, alpha, beta, ttScore, ttMove))
+        return ttScore;
+
     int standPat = evaluate(pos);
 
     if (standPat >= beta)
+    {
+        tt_store(key, 0, ply, standPat, TT_LOWER, 0);
         return beta;
+    }
 
     if (standPat > alpha)
         alpha = standPat;
@@ -279,9 +292,24 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
     MoveList list;
     generate_legal(pos, list);
 
+    // Search the TT move first.
+    if (ttMove)
+    {
+        for (int i = 0; i < list.size; i++)
+        {
+            if (list.moves[i] == ttMove)
+            {
+                std::swap(list.moves[0], list.moves[i]);
+                break;
+            }
+        }
+    }
+
+    int  bestScore = standPat;
+    Move bestMove  = 0;
+
     for (int i = 0; i < list.size; i++)
     {
-
         Move m = list.moves[i];
 
         if (!is_capture(m))
@@ -300,15 +328,29 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
         if (interrupted)
             return 0;
 
+        if (score > bestScore)
+        {
+            bestScore = score;
+            bestMove  = m;
+        }
+
         if (score >= beta)
+        {
+            tt_store(key, 0, ply, score, TT_LOWER, m);
             return beta;
+        }
 
         if (score > alpha)
             alpha = score;
     }
 
+    TTFlag flag = bestScore <= originalAlpha ? TT_UPPER : TT_EXACT;
+
+    tt_store(key, 0, ply, bestScore, flag, bestMove);
+
     return alpha;
 }
+
 template<NodeType nodeType>
 int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
 
