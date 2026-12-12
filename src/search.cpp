@@ -287,7 +287,7 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
         if (!is_capture(m))
             continue;
 
-        if (see(pos, m) < -50)
+        if (see(pos, m) < 0)
             continue;
 
         State st;
