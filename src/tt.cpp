@@ -7,6 +7,8 @@
 static TTEntry* TT     = nullptr;
 static size_t   TTSize = 0;
 
+static uint32_t tt_signature(uint64_t key) { return static_cast<uint32_t>(key >> 32); }
+
 static int score_to_tt(int score, int ply) {
     if (score >= MATE - 1000)
         return score + ply;
@@ -64,7 +66,7 @@ Move tt_get_move(uint64_t key) {
 
     TTEntry& entry = TT[tt_index(key)];
 
-    if (entry.key != key)
+    if (entry.key != tt_signature(key))
         return 0;
 
     return entry.bestMove;
@@ -79,7 +81,7 @@ bool tt_probe(uint64_t key, int depth, int ply, int alpha, int beta, int& score,
 
     TTEntry& entry = TT[tt_index(key)];
 
-    if (entry.key != key)
+    if (entry.key != tt_signature(key))
         return false;
 
     bestMove = entry.bestMove;
@@ -124,10 +126,12 @@ void tt_store(uint64_t key, int depth, int ply, int score, TTFlag flag, Move bes
 
     TTEntry& entry = TT[tt_index(key)];
 
-    if (entry.key == key && entry.depth > depth)
+    uint32_t signature = tt_signature(key);
+
+    if (entry.key == signature && entry.depth > depth)
         return;
 
-    entry.key      = key;
+    entry.key      = signature;
     entry.depth    = static_cast<uint8_t>(depth);
     entry.score    = static_cast<int16_t>(score_to_tt(score, ply));
     entry.bestMove = bestMove;
