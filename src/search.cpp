@@ -161,6 +161,20 @@ int move_score(Board& pos, Move m, int ply) {
     return history[from_sq(m)][to_sq(m)];
 }
 
+int qsearch_move_score(Board& pos, Move m) {
+    Piece victim   = is_ep(m) ? PAWN : pos.piece_at(to_sq(m));
+    Piece attacker = pos.piece_at(from_sq(m));
+
+    if (victim == NO_PIECE || attacker == NO_PIECE)
+        return 0;
+
+    int score = PieceValue[victim] * 16 - PieceValue[attacker];
+
+    score += captureHistory[attacker][to_sq(m)][victim] / 4;
+
+    return score;
+}
+
 bool is_win(int score) { return score >= MATE - 1000; }
 
 bool is_loss(int score) { return score <= -MATE + 1000; }
@@ -278,6 +292,16 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
 
     MoveList list;
     generate_legal(pos, list);
+
+    std::stable_sort(list.moves, list.moves + list.size, [&](Move a, Move b) {
+        if (is_capture(a) != is_capture(b))
+            return is_capture(a);
+
+        if (!is_capture(a))
+            return false;
+
+        return qsearch_move_score(pos, a) > qsearch_move_score(pos, b);
+    });
 
     for (int i = 0; i < list.size; i++)
     {
