@@ -10,14 +10,10 @@ static size_t     TTSize = 0;
 
 static uint32_t tt_signature(uint64_t key) { return static_cast<uint32_t>(key >> 32); }
 
-static uint32_t get_signature(const TTCluster& cluster, int index) {
-    uint32_t signature;
-    std::memcpy(&signature, &cluster.keys[index * 4], sizeof(signature));
-    return signature;
-}
+static uint32_t get_signature(const TTCluster& cluster, int index) { return cluster.keys[index]; }
 
 static void set_signature(TTCluster& cluster, int index, uint32_t signature) {
-    std::memcpy(&cluster.keys[index * 4], &signature, sizeof(signature));
+    cluster.keys[index] = signature;
 }
 
 static int score_to_tt(int score, int ply) {
