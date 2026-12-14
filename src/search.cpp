@@ -776,9 +776,9 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
     NODE_LIMIT = limits.nodes;
 
     uint64_t lastDepthNodes         = 0;
-    Move     previousBestMove       = 0;
+    Move     previousBestMove        = 0;
     int      previousIterationScore = 0;
-    int      stableBestMoveCount    = 0;
+    int      lastBestMoveChangeDepth = 0;
     bool     havePreviousIteration  = false;
 
     int dynamicSoftTimeLimit = SOFT_TIME_LIMIT_MS;
@@ -894,24 +894,13 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
                 if (havePreviousIteration)
                 {
 
-                    if (currentBestMove == previousBestMove)
-                    {
-                        stableBestMoveCount++;
+                    if (currentBestMove != previousBestMove)
+                        lastBestMoveChangeDepth = depth;
 
-                        if (stableBestMoveCount >= 3)
-                            timeFactor = 0.75;
+                    int stableDepth = depth - lastBestMoveChangeDepth;
 
-                        else if (stableBestMoveCount == 2)
-                            timeFactor = 0.85;
-
-                        else
-                            timeFactor = 0.95;
-                    }
-                    else
-                    {
-                        stableBestMoveCount = 0;
-                        timeFactor          = 1.15;
-                    }
+                    // Reduce time as the best move remains stable.
+                    timeFactor = std::clamp(1.15 - stableDepth * 0.1, 0.75, 1.15);
 
                     // Allow more time if the evaluation drops significantly.
                     int scoreDrop = previousIterationScore - finalScore;
@@ -919,6 +908,8 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
                     if (scoreDrop >= 80)
                         timeFactor += 0.15;
                 }
+                else
+                    lastBestMoveChangeDepth = depth;
 
                 previousBestMove       = currentBestMove;
                 previousIterationScore = finalScore;
