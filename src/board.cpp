@@ -1,4 +1,5 @@
 #include "board.h"
+#include "eval.h"
 
 #include <cctype>
 #include <cstdio>
@@ -212,6 +213,7 @@ void Board::set_fen(const char* fen) {
     }
 
     hash = compute_hash(*this);
+    rebuild_piece_eval(*this);
 
     // Initialize repetition history with the starting position.
     repLen        = 1;

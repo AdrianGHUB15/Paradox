@@ -16,6 +16,9 @@ struct State {
     Bitboard occupiedBB;
     uint64_t hash;
     Color    stm;
+    int      evalMG[2];
+    int      evalEG[2];
+    int      evalPhase;
 };
 
 class Board {
@@ -38,6 +41,10 @@ class Board {
     // --- repetition history ---
     uint64_t repHistory[1024];
     int      repLen = 0;
+
+    int evalMG[2] = {};
+    int evalEG[2] = {};
+    int evalPhase = 0;
 
     Board();
 
@@ -76,6 +83,9 @@ class Board {
 
     void print() const;
 };
+
+void adjust_piece_eval(Board& pos, Color col, Piece pc, int sq, int delta);
+void rebuild_piece_eval(Board& pos);
 
 // in_check using magic sliding attacks
 inline bool in_check(const Board& pos, Color side) {
@@ -129,6 +139,10 @@ inline bool Board::make_move(Move m, State& st) {
     st.occupiedBB = occupiedBB;
     st.hash       = hash;
     st.stm        = stm;
+
+    std::memcpy(st.evalMG, evalMG, sizeof(evalMG));
+    std::memcpy(st.evalEG, evalEG, sizeof(evalEG));
+    st.evalPhase = evalPhase;
 
     int from  = from_sq(m);
     int to    = to_sq(m);
@@ -237,6 +251,9 @@ inline bool Board::make_move(Move m, State& st) {
     else
         halfmoveClock++;
 
+    // Update incremental evaluation
+    adjust_piece_eval(*this, us, pc, from, -1);
+
     // remove piece from source
     pieceBB[us][pc] &= ~fromBB;
     colorBB[us] &= ~fromBB;
@@ -253,6 +270,8 @@ inline bool Board::make_move(Move m, State& st) {
         Piece cap = piece_at(capSq);
         if (cap != NO_PIECE)
         {
+            adjust_piece_eval(*this, them, cap, capSq, -1);
+
             Bitboard capBB = 1ULL << capSq;
 
             pieceBB[them][cap] &= ~capBB;
@@ -308,6 +327,8 @@ inline bool Board::make_move(Move m, State& st) {
                                     : QUEEN);
     }
 
+    adjust_piece_eval(*this, us, newPc, to, 1);
+
     // add piece to destination
     pieceBB[us][newPc] |= toBB;
     colorBB[us] |= toBB;
@@ -321,8 +342,11 @@ inline bool Board::make_move(Move m, State& st) {
     if (flag == FLAG_CASTLING)
     {
         if (to == 6)
-        {  // white king side
-            pieceBB[WHITE][ROOK] &= ~(1ULL << 7);
+        {
+            adjust_piece_eval(*this, WHITE, ROOK, 7, -1);
+            adjust_piece_eval(*this, WHITE, ROOK, 5, 1);
+
+            pieceBB[WHITE][ROOK] &= ~(1ULL << 7);  // white king side
             pieceBB[WHITE][ROOK] |= (1ULL << 5);
             colorBB[WHITE] &= ~(1ULL << 7);
             colorBB[WHITE] |= (1ULL << 5);
@@ -332,7 +356,10 @@ inline bool Board::make_move(Move m, State& st) {
             hash ^= ZP[WHITE][ROOK][5];
         }
         else if (to == 2)
-        {  // white queen side
+        {
+            adjust_piece_eval(*this, WHITE, ROOK, 0, -1);
+            adjust_piece_eval(*this, WHITE, ROOK, 3, 1);
+
             pieceBB[WHITE][ROOK] &= ~(1ULL << 0);
             pieceBB[WHITE][ROOK] |= (1ULL << 3);
             colorBB[WHITE] &= ~(1ULL << 0);
@@ -343,7 +370,10 @@ inline bool Board::make_move(Move m, State& st) {
             hash ^= ZP[WHITE][ROOK][3];
         }
         else if (to == 62)
-        {  // black king side
+        {
+            adjust_piece_eval(*this, BLACK, ROOK, 63, -1);
+            adjust_piece_eval(*this, BLACK, ROOK, 61, 1);
+
             pieceBB[BLACK][ROOK] &= ~(1ULL << 63);
             pieceBB[BLACK][ROOK] |= (1ULL << 61);
             colorBB[BLACK] &= ~(1ULL << 63);
@@ -354,7 +384,10 @@ inline bool Board::make_move(Move m, State& st) {
             hash ^= ZP[BLACK][ROOK][61];
         }
         else if (to == 58)
-        {  // black queen side
+        {
+            adjust_piece_eval(*this, BLACK, ROOK, 56, -1);
+            adjust_piece_eval(*this, BLACK, ROOK, 59, 1);
+
             pieceBB[BLACK][ROOK] &= ~(1ULL << 56);
             pieceBB[BLACK][ROOK] |= (1ULL << 59);
             colorBB[BLACK] &= ~(1ULL << 56);
@@ -407,6 +440,10 @@ inline void Board::unmake_move(const State& st) {
     occupiedBB = st.occupiedBB;
     hash       = st.hash;
     stm        = st.stm;
+
+    std::memcpy(evalMG, st.evalMG, sizeof(evalMG));
+    std::memcpy(evalEG, st.evalEG, sizeof(evalEG));
+    evalPhase = st.evalPhase;
 }
 
 // square_attacked using magic sliding attacks

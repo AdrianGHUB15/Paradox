@@ -179,67 +179,83 @@ EvalParams evalParams = {
 
 static inline int mirror_sq(int sq) { return sq ^ 56; }
 
-// Evaluation
-int evaluate(const Board& pos) {
-    int mg    = 0;
-    int eg    = 0;
-    int phase = 0;
+static inline int phase_weight(Piece p) {
+    return (p == KNIGHT || p == BISHOP) ? 1 : (p == ROOK) ? 2 : (p == QUEEN) ? 4 : 0;
+}
 
-    // ---------------- Material + PST ----------------
-    for (int c = 0; c < 2; c++)
+static inline int piece_mg(Piece p, int sq) {
+    switch (p)
     {
-        Color col  = Color(c);
-        int   sign = (col == WHITE ? 1 : -1);
+    case PAWN :
+        return evalParams.pieceMG[p] + evalParams.pstPawnMG[sq];
+    case KNIGHT :
+        return evalParams.pieceMG[p] + evalParams.pstKnightMG[sq];
+    case BISHOP :
+        return evalParams.pieceMG[p] + evalParams.pstBishopMG[sq];
+    case ROOK :
+        return evalParams.pieceMG[p] + evalParams.pstRookMG[sq];
+    case QUEEN :
+        return evalParams.pieceMG[p] + evalParams.pstQueenMG[sq];
+    case KING :
+        return evalParams.pieceMG[p] + evalParams.pstKingMG[sq];
+    default :
+        return 0;
+    }
+}
 
-        for (int p = PAWN; p <= KING; p++)
+static inline int piece_eg(Piece p, int sq) {
+    switch (p)
+    {
+    case PAWN :
+        return evalParams.pieceEG[p] + evalParams.pstPawnEG[sq];
+    case KNIGHT :
+        return evalParams.pieceEG[p] + evalParams.pstKnightEG[sq];
+    case BISHOP :
+        return evalParams.pieceEG[p] + evalParams.pstBishopEG[sq];
+    case ROOK :
+        return evalParams.pieceEG[p] + evalParams.pstRookEG[sq];
+    case QUEEN :
+        return evalParams.pieceEG[p] + evalParams.pstQueenEG[sq];
+    case KING :
+        return evalParams.pieceEG[p] + evalParams.pstKingEG[sq];
+    default :
+        return 0;
+    }
+}
+
+void adjust_piece_eval(Board& pos, Color col, Piece pc, int sq, int delta) {
+    int index = (col == WHITE ? sq : mirror_sq(sq));
+
+    pos.evalMG[col] += delta * piece_mg(pc, index);
+    pos.evalEG[col] += delta * piece_eg(pc, index);
+    pos.evalPhase += delta * phase_weight(pc);
+}
+
+void rebuild_piece_eval(Board& pos) {
+    pos.evalMG[WHITE] = pos.evalMG[BLACK] = 0;
+    pos.evalEG[WHITE] = pos.evalEG[BLACK] = 0;
+    pos.evalPhase                         = 0;
+
+    for (int c = WHITE; c <= BLACK; ++c)
+    {
+        for (int p = PAWN; p <= KING; ++p)
         {
-            Bitboard bb = pos.pieceBB[col][p];
-
-            int phaseWeight = (p == KNIGHT || p == BISHOP) ? 1
-                            : (p == ROOK)                  ? 2
-                            : (p == QUEEN)                 ? 4
-                                                           : 0;
+            Bitboard bb = pos.pieceBB[c][p];
 
             while (bb)
             {
                 int sq = pop_lsb(bb);
-                phase += phaseWeight;
-
-                int m = (col == WHITE ? sq : mirror_sq(sq));
-
-                mg += sign * evalParams.pieceMG[p];
-                eg += sign * evalParams.pieceEG[p];
-
-                switch (p)
-                {
-                case PAWN :
-                    mg += sign * evalParams.pstPawnMG[m];
-                    eg += sign * evalParams.pstPawnEG[m];
-                    break;
-                case KNIGHT :
-                    mg += sign * evalParams.pstKnightMG[m];
-                    eg += sign * evalParams.pstKnightEG[m];
-                    break;
-                case BISHOP :
-                    mg += sign * evalParams.pstBishopMG[m];
-                    eg += sign * evalParams.pstBishopEG[m];
-                    break;
-                case ROOK :
-                    mg += sign * evalParams.pstRookMG[m];
-                    eg += sign * evalParams.pstRookEG[m];
-                    break;
-                case QUEEN :
-                    mg += sign * evalParams.pstQueenMG[m];
-                    eg += sign * evalParams.pstQueenEG[m];
-                    break;
-                case KING :
-                    mg += sign * evalParams.pstKingMG[m];
-                    eg += sign * evalParams.pstKingEG[m];
-                    break;
-                }
+                adjust_piece_eval(pos, Color(c), Piece(p), sq, 1);
             }
         }
     }
+}
+
+// Evaluation
+int evaluate(const Board& pos) {
+    int mg    = pos.evalMG[WHITE] - pos.evalMG[BLACK];
+    int eg    = pos.evalEG[WHITE] - pos.evalEG[BLACK];
+    int phase = pos.evalPhase;
 
     // ---------------- Extra terms per side ----------------
     Bitboard occ = pos.occupiedBB;
