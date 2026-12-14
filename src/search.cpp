@@ -662,10 +662,10 @@ moves_loop:
         TTFlag flag;
 
         if (bestScore <= originalAlpha)
-            flag = TT_LOWER;
+            flag = TT_UPPER;
 
         else if (bestScore >= beta)
-            flag = TT_UPPER;
+            flag = TT_LOWER;
 
         else
             flag = TT_EXACT;
