@@ -244,6 +244,29 @@ int evaluate(const Board& pos) {
     // ---------------- Extra terms per side ----------------
     Bitboard occ = pos.occupiedBB;
 
+    // Precalculate attacks for both sides.
+    Bitboard attacksByColor[2] = {};
+
+    for (int c = 0; c < 2; c++)
+    {
+        Bitboard knights = pos.pieceBB[c][KNIGHT];
+        Bitboard bishops = pos.pieceBB[c][BISHOP];
+        Bitboard rooks   = pos.pieceBB[c][ROOK];
+        Bitboard queens  = pos.pieceBB[c][QUEEN];
+
+        while (knights)
+            attacksByColor[c] |= attacks_knight(pop_lsb(knights));
+
+        while (bishops)
+            attacksByColor[c] |= bishop_attack(pop_lsb(bishops), occ);
+
+        while (rooks)
+            attacksByColor[c] |= rook_attack(pop_lsb(rooks), occ);
+
+        while (queens)
+            attacksByColor[c] |= queen_attack(pop_lsb(queens), occ);
+    }
+
     for (int c = 0; c < 2; c++)
     {
         Color col  = Color(c);
@@ -447,38 +470,8 @@ int evaluate(const Board& pos) {
 
             Bitboard kingZone = attacks_king(kingSq) | (1ULL << kingSq);
 
-            Bitboard enemyAttacks = 0;
-
-            Color enemy = (col == WHITE) ? BLACK : WHITE;
-
-            Bitboard enemyKnights = pos.pieceBB[enemy][KNIGHT];
-            Bitboard enemyBishops = pos.pieceBB[enemy][BISHOP];
-            Bitboard enemyRooks   = pos.pieceBB[enemy][ROOK];
-            Bitboard enemyQueens  = pos.pieceBB[enemy][QUEEN];
-
-            while (enemyKnights)
-            {
-                int sq = pop_lsb(enemyKnights);
-                enemyAttacks |= attacks_knight(sq);
-            }
-
-            while (enemyBishops)
-            {
-                int sq = pop_lsb(enemyBishops);
-                enemyAttacks |= bishop_attack(sq, occ);
-            }
-
-            while (enemyRooks)
-            {
-                int sq = pop_lsb(enemyRooks);
-                enemyAttacks |= rook_attack(sq, occ);
-            }
-
-            while (enemyQueens)
-            {
-                int sq = pop_lsb(enemyQueens);
-                enemyAttacks |= queen_attack(sq, occ);
-            }
+            Color    enemy        = Color(1 - c);
+            Bitboard enemyAttacks = attacksByColor[enemy];
 
             int attackedSquares = popcount(kingZone & enemyAttacks);
 
