@@ -387,7 +387,7 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
         return eval;
 
     // Null Move Pruning (NMP)
-    if (depth >= 3 && !PvNode && !rootNode && eval >= beta + 200 && ply >= nmpMinPly)
+    if (!PvNode && !rootNode && eval >= beta + 200 && ply >= nmpMinPly)
     {
         const int reduction = 4;
 
