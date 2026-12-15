@@ -401,22 +401,24 @@ int evaluate(const Board& pos) {
 
         // Passed pawns
         {
-            Bitboard bb = ourPawn;
+            Bitboard    bb       = ourPawn;
+            const auto& masks    = passed_mask[col];
+            const auto& passedMG = evalParams.passedPawnMG;
+            const auto& passedEG = evalParams.passedPawnEG;
 
             while (bb)
             {
-                int sq   = pop_lsb(bb);
+                int sq = pop_lsb(bb);
+
+                if (theirPawn & masks[sq])
+                    continue;
+
                 int rank = (sq >> 3) ^ (col == BLACK ? 7 : 0);
 
-                Bitboard mask = passed_mask[col][sq];
-
-                if (!(theirPawn & mask))
-                {
-                    mg += sign * evalParams.passedPawnMG[rank];
-                    eg += sign * evalParams.passedPawnEG[rank];
-                }
+                mg += sign * passedMG[rank];
+                eg += sign * passedEG[rank];
             }
-        }
+        } 
 
         // King safety: pawn shield
         {
