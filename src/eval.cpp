@@ -379,7 +379,13 @@ int evaluate(const Board& pos) {
         {
             for (int file = 0; file < 8; ++file)
             {
-                int count = popcount(ourPawn & file_mask[file]);
+                Bitboard filePawns = ourPawn & file_mask[file];
+
+                // Skip empty files immediately.
+                if (!filePawns)
+                    continue;
+
+                int count = popcount(filePawns);
 
                 // Doubled pawns
                 if (count > 1)
@@ -390,7 +396,7 @@ int evaluate(const Board& pos) {
                 }
 
                 // Isolated pawns
-                if (count && !(ourPawn & adjacent_files_mask[file]))
+                if (!(ourPawn & adjacent_files_mask[file]))
                 {
                     int penalty = count * 10;
                     mg -= sign * penalty;
