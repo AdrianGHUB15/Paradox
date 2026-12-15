@@ -244,27 +244,47 @@ int evaluate(const Board& pos) {
     // ---------------- Extra terms per side ----------------
     Bitboard occ = pos.occupiedBB;
 
-    // Precalculate attacks for both sides.
-    Bitboard attacksByColor[2] = {};
+    // Precalculate individual piece attacks for reuse.
+    Bitboard attacksByColor[2]   = {};
+    Bitboard pieceAttacks[2][64] = {};
 
-    for (int c = 0; c < 2; c++)
+    for (int c = 0; c < 2; ++c)
     {
-        Bitboard knights = pos.pieceBB[c][KNIGHT];
-        Bitboard bishops = pos.pieceBB[c][BISHOP];
-        Bitboard rooks   = pos.pieceBB[c][ROOK];
-        Bitboard queens  = pos.pieceBB[c][QUEEN];
+        Bitboard bb = pos.pieceBB[c][KNIGHT];
 
-        while (knights)
-            attacksByColor[c] |= attacks_knight(pop_lsb(knights));
+        while (bb)
+        {
+            int sq              = pop_lsb(bb);
+            pieceAttacks[c][sq] = attacks_knight(sq);
+            attacksByColor[c] |= pieceAttacks[c][sq];
+        }
 
-        while (bishops)
-            attacksByColor[c] |= bishop_attack(pop_lsb(bishops), occ);
+        bb = pos.pieceBB[c][BISHOP];
 
-        while (rooks)
-            attacksByColor[c] |= rook_attack(pop_lsb(rooks), occ);
+        while (bb)
+        {
+            int sq              = pop_lsb(bb);
+            pieceAttacks[c][sq] = bishop_attack(sq, occ);
+            attacksByColor[c] |= pieceAttacks[c][sq];
+        }
 
-        while (queens)
-            attacksByColor[c] |= queen_attack(pop_lsb(queens), occ);
+        bb = pos.pieceBB[c][ROOK];
+
+        while (bb)
+        {
+            int sq              = pop_lsb(bb);
+            pieceAttacks[c][sq] = rook_attack(sq, occ);
+            attacksByColor[c] |= pieceAttacks[c][sq];
+        }
+
+        bb = pos.pieceBB[c][QUEEN];
+
+        while (bb)
+        {
+            int sq              = pop_lsb(bb);
+            pieceAttacks[c][sq] = queen_attack(sq, occ);
+            attacksByColor[c] |= pieceAttacks[c][sq];
+        }
     }
 
     for (int c = 0; c < 2; c++)
@@ -290,7 +310,7 @@ int evaluate(const Board& pos) {
             while (knightBB)
             {
                 int sq    = pop_lsb(knightBB);
-                int moves = popcount(attacks_knight(sq) & ~own);
+                int moves = popcount(pieceAttacks[c][sq] & ~own);
                 mg += sign * moves * evalParams.knightMobMG;
                 eg += sign * moves * evalParams.knightMobEG;
             }
@@ -301,7 +321,7 @@ int evaluate(const Board& pos) {
             while (bishopBB)
             {
                 int sq    = pop_lsb(bishopBB);
-                int moves = popcount(bishop_attack(sq, occ) & ~own);
+                int moves = popcount(pieceAttacks[c][sq] & ~own);
                 mg += sign * moves * evalParams.bishopMobMG;
                 eg += sign * moves * evalParams.bishopMobEG;
             }
@@ -323,7 +343,7 @@ int evaluate(const Board& pos) {
             while (queenBB)
             {
                 int sq    = pop_lsb(queenBB);
-                int moves = popcount(queen_attack(sq, occ) & ~own);
+                int moves = popcount(pieceAttacks[c][sq] & ~own);
                 mg += sign * moves * evalParams.queenMobMG;
                 eg += sign * moves * evalParams.queenMobEG;
             }
