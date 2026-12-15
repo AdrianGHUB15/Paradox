@@ -244,29 +244,60 @@ int evaluate(const Board& pos) {
     // ---------------- Extra terms per side ----------------
     Bitboard occ = pos.occupiedBB;
 
-    // Precalculate attacks for both sides.
+    // Precalculate attacks and mobility for both sides.
     Bitboard attacksByColor[2] = {};
 
-    for (int c = 0; c < 2; c++)
+    for (int c = 0; c < 2; ++c)
     {
-        Bitboard knights = pos.pieceBB[c][KNIGHT];
-        Bitboard bishops = pos.pieceBB[c][BISHOP];
-        Bitboard rooks   = pos.pieceBB[c][ROOK];
-        Bitboard queens  = pos.pieceBB[c][QUEEN];
+        int      sign = (c == WHITE ? 1 : -1);
+        Bitboard own  = pos.colorBB[c];
 
-        while (knights)
-            attacksByColor[c] |= attacks_knight(pop_lsb(knights));
+        Bitboard bb = pos.pieceBB[c][KNIGHT];
+        while (bb)
+        {
+            Bitboard attacks = attacks_knight(pop_lsb(bb));
+            attacksByColor[c] |= attacks;
 
-        while (bishops)
-            attacksByColor[c] |= bishop_attack(pop_lsb(bishops), occ);
+            int moves = popcount(attacks & ~own);
+            mg += sign * moves * evalParams.knightMobMG;
+            eg += sign * moves * evalParams.knightMobEG;
+        }
 
-        while (rooks)
-            attacksByColor[c] |= rook_attack(pop_lsb(rooks), occ);
+        bb = pos.pieceBB[c][BISHOP];
+        while (bb)
+        {
+            Bitboard attacks = bishop_attack(pop_lsb(bb), occ);
+            attacksByColor[c] |= attacks;
 
-        while (queens)
-            attacksByColor[c] |= queen_attack(pop_lsb(queens), occ);
+            int moves = popcount(attacks & ~own);
+            mg += sign * moves * evalParams.bishopMobMG;
+            eg += sign * moves * evalParams.bishopMobEG;
+        }
+
+        bb = pos.pieceBB[c][ROOK];
+        while (bb)
+        {
+            Bitboard attacks = rook_attack(pop_lsb(bb), occ);
+            attacksByColor[c] |= attacks;
+
+            int moves = popcount(attacks & ~own);
+            mg += sign * moves * evalParams.rookMobMG;
+            eg += sign * moves * evalParams.rookMobEG;
+        }
+
+        bb = pos.pieceBB[c][QUEEN];
+        while (bb)
+        {
+            Bitboard attacks = queen_attack(pop_lsb(bb), occ);
+            attacksByColor[c] |= attacks;
+
+            int moves = popcount(attacks & ~own);
+            mg += sign * moves * evalParams.queenMobMG;
+            eg += sign * moves * evalParams.queenMobEG;
+        }
     }
 
+    // Extra terms per side
     for (int c = 0; c < 2; c++)
     {
         Color col  = Color(c);
@@ -281,53 +312,6 @@ int evaluate(const Board& pos) {
         Bitboard bishop = pos.pieceBB[col][BISHOP];
         Bitboard rook   = pos.pieceBB[col][ROOK];
         Bitboard queen  = pos.pieceBB[col][QUEEN];
-
-        // Mobility
-        {
-            // Knights
-            Bitboard knightBB = knight;
-
-            while (knightBB)
-            {
-                int sq    = pop_lsb(knightBB);
-                int moves = popcount(attacks_knight(sq) & ~own);
-                mg += sign * moves * evalParams.knightMobMG;
-                eg += sign * moves * evalParams.knightMobEG;
-            }
-
-            // Bishops
-            Bitboard bishopBB = bishop;
-
-            while (bishopBB)
-            {
-                int sq    = pop_lsb(bishopBB);
-                int moves = popcount(bishop_attack(sq, occ) & ~own);
-                mg += sign * moves * evalParams.bishopMobMG;
-                eg += sign * moves * evalParams.bishopMobEG;
-            }
-
-            // Rooks
-            Bitboard rookBB = rook;
-
-            while (rookBB)
-            {
-                int sq    = pop_lsb(rookBB);
-                int moves = popcount(rook_attack(sq, occ) & ~own);
-                mg += sign * moves * evalParams.rookMobMG;
-                eg += sign * moves * evalParams.rookMobEG;
-            }
-
-            // Queens
-            Bitboard queenBB = queen;
-
-            while (queenBB)
-            {
-                int sq    = pop_lsb(queenBB);
-                int moves = popcount(queen_attack(sq, occ) & ~own);
-                mg += sign * moves * evalParams.queenMobMG;
-                eg += sign * moves * evalParams.queenMobEG;
-            }
-        }
 
         // Knight outposts
         {
