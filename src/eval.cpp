@@ -277,6 +277,30 @@ int evaluate(const Board& pos) {
         Bitboard ourPawn   = pos.pieceBB[col][PAWN];
         Bitboard theirPawn = pos.pieceBB[!col][PAWN];
 
+        int ourPawnCount[8]   = {};
+        int theirPawnCount[8] = {};
+
+        unsigned ourPawnFiles   = 0;
+        unsigned theirPawnFiles = 0;
+
+        Bitboard pawns = ourPawn;
+
+        while (pawns)
+        {
+            int file = pop_lsb(pawns) & 7;
+            ++ourPawnCount[file];
+            ourPawnFiles |= 1u << file;
+        }
+
+        pawns = theirPawn;
+
+        while (pawns)
+        {
+            int file = pop_lsb(pawns) & 7;
+            ++theirPawnCount[file];
+            theirPawnFiles |= 1u << file;
+        }
+
         Bitboard knight = pos.pieceBB[col][KNIGHT];
         Bitboard bishop = pos.pieceBB[col][BISHOP];
         Bitboard rook   = pos.pieceBB[col][ROOK];
@@ -382,17 +406,13 @@ int evaluate(const Board& pos) {
 
             while (rookBB)
             {
-                int sq   = pop_lsb(rookBB);
-                int file = sq & 7;
+                int file = pop_lsb(rookBB) & 7;
 
-                Bitboard mask = file_mask[file];
-
-                bool usPawn   = (ourPawn & mask) != 0;
-                bool themPawn = (theirPawn & mask) != 0;
+                bool usPawn   = (ourPawnFiles & (1u << file)) != 0;
+                bool themPawn = (theirPawnFiles & (1u << file)) != 0;
 
                 if (!usPawn && !themPawn)
                     mg += sign * evalParams.rookOpenFile;
-
                 else if (!usPawn)
                     mg += sign * evalParams.rookSemiOpenFile;
             }
@@ -402,9 +422,8 @@ int evaluate(const Board& pos) {
         {
             for (int file = 0; file < 8; ++file)
             {
-                int count = popcount(ourPawn & file_mask[file]);
+                int count = ourPawnCount[file];
 
-                // Doubled pawns
                 if (count > 1)
                 {
                     int penalty = (count - 1) * 12;
@@ -412,8 +431,10 @@ int evaluate(const Board& pos) {
                     eg -= sign * penalty;
                 }
 
-                // Isolated pawns
-                if (count && !(ourPawn & adjacent_files_mask[file]))
+                unsigned adjacentFiles =
+                  ((file > 0) ? (1u << (file - 1)) : 0) | ((file < 7) ? (1u << (file + 1)) : 0);
+
+                if (count && !(ourPawnFiles & adjacentFiles))
                 {
                     int penalty = count * 10;
                     mg -= sign * penalty;
