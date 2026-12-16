@@ -308,6 +308,17 @@ int evaluate(const Board& pos) {
         Bitboard ourPawn   = pos.pieceBB[col][PAWN];
         Bitboard theirPawn = pos.pieceBB[!col][PAWN];
 
+        int  ourPawnCount[8];
+        bool theirPawnOnFile[8];
+
+        for (int file = 0; file < 8; ++file)
+        {
+            Bitboard mask = file_mask[file];
+
+            ourPawnCount[file]    = popcount(ourPawn & mask);
+            theirPawnOnFile[file] = (theirPawn & mask) != 0;
+        }
+
         Bitboard knight = pos.pieceBB[col][KNIGHT];
         Bitboard bishop = pos.pieceBB[col][BISHOP];
         Bitboard rook   = pos.pieceBB[col][ROOK];
@@ -369,14 +380,11 @@ int evaluate(const Board& pos) {
                 int sq   = pop_lsb(rookBB);
                 int file = sq & 7;
 
-                Bitboard mask = file_mask[file];
-
-                bool usPawn   = (ourPawn & mask) != 0;
-                bool themPawn = (theirPawn & mask) != 0;
+                bool usPawn   = ourPawnCount[file] != 0;
+                bool themPawn = theirPawnOnFile[file];
 
                 if (!usPawn && !themPawn)
                     mg += sign * evalParams.rookOpenFile;
-
                 else if (!usPawn)
                     mg += sign * evalParams.rookSemiOpenFile;
             }
@@ -386,7 +394,7 @@ int evaluate(const Board& pos) {
         {
             for (int file = 0; file < 8; ++file)
             {
-                int count = popcount(ourPawn & file_mask[file]);
+                int count = ourPawnCount[file];
 
                 // Doubled pawns
                 if (count > 1)
