@@ -200,43 +200,50 @@ int evaluate(const Board& pos) {
                             : (p == QUEEN)                 ? 4
                                                            : 0;
 
+            int count = popcount(bb);
+
+            phase += count * phaseWeight;
+            mg += sign * count * evalParams.pieceMG[p];
+            eg += sign * count * evalParams.pieceEG[p];
+
+            const int* pstMG = nullptr;
+            const int* pstEG = nullptr;
+
+            switch (p)
+            {
+            case PAWN :
+                pstMG = evalParams.pstPawnMG;
+                pstEG = evalParams.pstPawnEG;
+                break;
+            case KNIGHT :
+                pstMG = evalParams.pstKnightMG;
+                pstEG = evalParams.pstKnightEG;
+                break;
+            case BISHOP :
+                pstMG = evalParams.pstBishopMG;
+                pstEG = evalParams.pstBishopEG;
+                break;
+            case ROOK :
+                pstMG = evalParams.pstRookMG;
+                pstEG = evalParams.pstRookEG;
+                break;
+            case QUEEN :
+                pstMG = evalParams.pstQueenMG;
+                pstEG = evalParams.pstQueenEG;
+                break;
+            case KING :
+                pstMG = evalParams.pstKingMG;
+                pstEG = evalParams.pstKingEG;
+                break;
+            }
+
             while (bb)
             {
                 int sq = pop_lsb(bb);
-                phase += phaseWeight;
+                int m  = (col == WHITE ? sq : mirror_sq(sq));
 
-                int m = (col == WHITE ? sq : mirror_sq(sq));
-
-                mg += sign * evalParams.pieceMG[p];
-                eg += sign * evalParams.pieceEG[p];
-
-                switch (p)
-                {
-                case PAWN :
-                    mg += sign * evalParams.pstPawnMG[m];
-                    eg += sign * evalParams.pstPawnEG[m];
-                    break;
-                case KNIGHT :
-                    mg += sign * evalParams.pstKnightMG[m];
-                    eg += sign * evalParams.pstKnightEG[m];
-                    break;
-                case BISHOP :
-                    mg += sign * evalParams.pstBishopMG[m];
-                    eg += sign * evalParams.pstBishopEG[m];
-                    break;
-                case ROOK :
-                    mg += sign * evalParams.pstRookMG[m];
-                    eg += sign * evalParams.pstRookEG[m];
-                    break;
-                case QUEEN :
-                    mg += sign * evalParams.pstQueenMG[m];
-                    eg += sign * evalParams.pstQueenEG[m];
-                    break;
-                case KING :
-                    mg += sign * evalParams.pstKingMG[m];
-                    eg += sign * evalParams.pstKingEG[m];
-                    break;
-                }
+                mg += sign * pstMG[m];
+                eg += sign * pstEG[m];
             }
         }
     }
@@ -251,8 +258,8 @@ int evaluate(const Board& pos) {
     {
         int      sign = (c == WHITE ? 1 : -1);
         Bitboard own  = pos.colorBB[c];
-
         Bitboard bb = pos.pieceBB[c][KNIGHT];
+
         while (bb)
         {
             Bitboard attacks = attacks_knight(pop_lsb(bb));
@@ -308,6 +315,17 @@ int evaluate(const Board& pos) {
         Bitboard ourPawn   = pos.pieceBB[col][PAWN];
         Bitboard theirPawn = pos.pieceBB[!col][PAWN];
 
+        int  ourPawnCount[8];
+        bool theirPawnOnFile[8];
+
+        for (int file = 0; file < 8; ++file)
+        {
+            Bitboard mask = file_mask[file];
+
+            ourPawnCount[file]    = popcount(ourPawn & mask);
+            theirPawnOnFile[file] = (theirPawn & mask) != 0;
+        }
+
         Bitboard knight = pos.pieceBB[col][KNIGHT];
         Bitboard bishop = pos.pieceBB[col][BISHOP];
         Bitboard rook   = pos.pieceBB[col][ROOK];
@@ -320,7 +338,6 @@ int evaluate(const Board& pos) {
             while (outpostKnights)
             {
                 int sq   = pop_lsb(outpostKnights);
-                int file = sq & 7;
                 int rank = sq / 8;
 
                 // Only reward knights in enemy territory.
@@ -369,10 +386,8 @@ int evaluate(const Board& pos) {
                 int sq   = pop_lsb(rookBB);
                 int file = sq & 7;
 
-                Bitboard mask = file_mask[file];
-
-                bool usPawn   = (ourPawn & mask) != 0;
-                bool themPawn = (theirPawn & mask) != 0;
+                bool usPawn   = ourPawnCount[file] != 0;
+                bool themPawn = theirPawnOnFile[file];
 
                 if (!usPawn && !themPawn)
                     mg += sign * evalParams.rookOpenFile;
@@ -386,7 +401,7 @@ int evaluate(const Board& pos) {
         {
             for (int file = 0; file < 8; ++file)
             {
-                int count = popcount(ourPawn & file_mask[file]);
+                int count = ourPawnCount[file];
 
                 // Doubled pawns
                 if (count > 1)
