@@ -19,6 +19,11 @@ struct TTEntry {
     TTFlag   flag;
 };
 
+struct TTCluster {
+    TTEntry  entries[3];
+    uint32_t keys[3];
+};
+
 void tt_init(std::size_t megabytes);
 void tt_clear();
 void tt_store(uint64_t key, int depth, int ply, int score, TTFlag flag, Move bestMove);
