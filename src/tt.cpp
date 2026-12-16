@@ -72,13 +72,11 @@ Move tt_get_move(uint64_t key) {
         return 0;
 
     TTCluster& cluster = TT[tt_index(key)];
-    uint32_t   get_signature = tt_signature(key);
+    uint32_t   signature = tt_signature(key);
 
     for (int i = 0; i < 3; ++i)
-    {
         if (get_signature(cluster, i) == signature && cluster.entries[i].depth != 0)
             return cluster.entries[i].bestMove;
-    }
 
     return 0;
 }
@@ -102,15 +100,14 @@ bool tt_probe(uint64_t key, int depth, int ply, int alpha, int beta, int& score,
 
         bestMove = entry.bestMove;
 
-    if (entry.depth < depth)
-        return false;
+        if (entry.depth < depth)
+            return false;
 
         int ttScore = score_from_tt(entry.score, ply);
 
         switch (static_cast<TTFlag>(entry.genBound))
         {
         case TT_EXACT :
-        {
             score = ttScore;
             return true;
 
@@ -154,7 +151,7 @@ void tt_store(uint64_t key, int depth, int ply, int score, TTFlag flag, Move bes
         if (entry.depth != 0 && get_signature(cluster, i) == signature)
         {
 
-   if (entry.depth > depth && flag != TT_EXACT)
+            if (entry.depth > depth && flag != TT_EXACT)
                 return;
 
             replacement = i;
@@ -189,8 +186,8 @@ store:
 
         set_signature(cluster, replacement, signature);
 
-        entry.depth    = static_cast<uint8_t>(std::clamp(depth, 1, 255));
-        entry.genBound = static_cast<uint8_t>(flag);
+    entry.depth    = static_cast<uint8_t>(std::clamp(depth, 1, 255));
+    entry.genBound = static_cast<uint8_t>(flag);
     entry.score    = static_cast<int16_t>(score_to_tt(score, ply));
     entry.bestMove = bestMove;
 }
@@ -209,5 +206,5 @@ uint16_t tt_hashfull() {
                 ++used;
     }
 
-    return static_cast<uint16_t>((used * 1000) / (sample * 3);
+    return static_cast<uint16_t>((used * 1000) / (sample * 3));
 }
