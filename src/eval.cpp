@@ -419,6 +419,20 @@ int evaluate(const Board& pos) {
 
                 if (!(theirPawn & mask))
                 {
+                    // Rook behind passed pawn
+                    Bitboard rookBehind = rook & file_mask[sq & 7];
+
+                    while (rookBehind)
+                    {
+                        int rookSq = pop_lsb(rookBehind);
+
+                        if ((col == WHITE && rookSq < sq) || (col == BLACK && rookSq > sq))
+                        {
+                            mg += sign * 10;
+                            eg += sign * 20;
+                        }
+                    }
+
                     mg += sign * evalParams.passedPawnMG[rank];
                     eg += sign * evalParams.passedPawnEG[rank];
                 }
