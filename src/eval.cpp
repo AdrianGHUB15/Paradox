@@ -421,6 +421,15 @@ int evaluate(const Board& pos) {
                 {
                     mg += sign * evalParams.passedPawnMG[rank];
                     eg += sign * evalParams.passedPawnEG[rank];
+
+                    // Bonus for pawn-supported passed pawns
+                    bool supported = (ourPawn & attacks_pawn(Color(1 - c), sq)) != 0;
+
+                    if (supported)
+                    {
+                        mg += sign * 8;
+                        eg += sign * 16;
+                    }
                 }
             }
         }
