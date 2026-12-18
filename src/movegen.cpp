@@ -131,18 +131,22 @@ void generate_pseudo(const Board& pos, MoveList& list) {
     // Castling (pseudo-legal: emptiness + rights; legality checked in generate_legal/make_move)
     if (us == WHITE)
     {
-        if ((pos.castling & CASTLE_WK) && !(occ & ((1ULL << 5) | (1ULL << 6))))
+        if ((pos.castling & CASTLE_WK) && (pos.pieceBB[WHITE][ROOK] & (1ULL << 7)) && 
+            !(occ & ((1ULL << 5) | (1ULL << 6))))
             list.moves[list.size++] = make_move(4, 6, PROMO_NONE, FLAG_CASTLING);
 
-        if ((pos.castling & CASTLE_WQ) && !(occ & ((1ULL << 1) | (1ULL << 2) | (1ULL << 3))))
+        if ((pos.castling & CASTLE_WQ) && (pos.pieceBB[WHITE][ROOK] & (1ULL << 0))
+            && !(occ & ((1ULL << 1) | (1ULL << 2) | (1ULL << 3))))
             list.moves[list.size++] = make_move(4, 2, PROMO_NONE, FLAG_CASTLING);
     }
     else
     {
-        if ((pos.castling & CASTLE_BK) && !(occ & ((1ULL << 61) | (1ULL << 62))))
+        if ((pos.castling & CASTLE_BK) && (pos.pieceBB[BLACK][ROOK] & (1ULL << 63))
+            && !(occ & ((1ULL << 61) | (1ULL << 62))))
             list.moves[list.size++] = make_move(60, 62, PROMO_NONE, FLAG_CASTLING);
 
-        if ((pos.castling & CASTLE_BQ) && !(occ & ((1ULL << 57) | (1ULL << 58) | (1ULL << 59))))
+        if ((pos.castling & CASTLE_BQ && (pos.pieceBB[BLACK][ROOK] & (1ULL << 56))
+            && !(occ & ((1ULL << 57) | (1ULL << 58) | (1ULL << 59)))))
             list.moves[list.size++] = make_move(60, 58, PROMO_NONE, FLAG_CASTLING);
     }
 
