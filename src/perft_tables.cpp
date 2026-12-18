@@ -12,14 +12,10 @@ const char* FEN_3        = "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK
 const char* FEN_4        = "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8";
 const char* FEN_5 = "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10";
 
-// ------------------------------------------------------------
-// STARTPOS tables
-// ------------------------------------------------------------
-
-//clang-format off
+// clang-format off
 
 // ------------------------------------------------------------
-// STARTPOS tables
+// Startpos tables
 // ------------------------------------------------------------
 
 // go perft 1

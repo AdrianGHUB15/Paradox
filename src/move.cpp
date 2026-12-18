@@ -37,9 +37,7 @@ const char* move_to_string(Move m) {
         buf[5] = '\0';
     }
     else
-    {
         buf[4] = '\0';
-    }
 
     return buf;
 }

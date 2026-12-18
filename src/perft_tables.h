@@ -7,9 +7,9 @@
 
 struct RefEntry {
     std::string moveStr;
-    uint64_t    nodes;
+    u64         nodes;
 
-    RefEntry(const std::string& m, uint64_t n) :
+    RefEntry(const std::string& m, u64 n) :
         moveStr(m),
         nodes(n) { }
 };

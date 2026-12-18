@@ -373,18 +373,6 @@ void generate_legal(Board& pos, MoveList& list) {
             continue;
         }
 
-        // ----------------------------------------
-        // EN PASSANT
-        //
-        // Do this BEFORE checkmask/pin tests.
-        // EP changes three squares:
-        //
-        //   from  -> to
-        //   captured pawn disappears
-        //
-        // Therefore ordinary pin/checkmask geometry
-        // is not sufficient.
-        // ----------------------------------------
         if (flags == FLAG_ENPASSANT)
         {
             State st;

@@ -7,14 +7,14 @@
 #include <cstring>
 
 struct State {
-    uint8_t  castling;
+    u8       castling;
     int      epSquare;
     int      halfmoveClock;
     int      kingSq[2];
     Bitboard pieceBB[2][6];
     Bitboard colorBB[2];
     Bitboard occupiedBB;
-    uint64_t hash;
+    u64      hash;
     Color    stm;
 };
 
@@ -27,17 +27,17 @@ class Board {
     int   kingSq[2];
     Color stm;
 
-    uint8_t castling;
-    int     epSquare;
+    u8  castling;
+    int epSquare;
 
     int halfmoveClock;
     int fullmoveNumber;
 
-    uint64_t hash;
+    u64 hash;
 
     // --- repetition history ---
-    uint64_t repHistory[1024];
-    int      repLen = 0;
+    u64 repHistory[1024];
+    int repLen = 0;
 
     Board();
 
@@ -50,10 +50,6 @@ class Board {
 
     void make_null_move(State& st);
     void unmake_null_move(const State& st);
-
-    int non_pawn_material(Color c) const;
-
-    bool sanity_check() const;
 
     bool make_move(Move m, State& st);
     void unmake_move(const State& st);
@@ -146,7 +142,7 @@ inline bool Board::make_move(Move m, State& st) {
     Bitboard fromBB = 1ULL << from;
     Bitboard toBB   = 1ULL << to;
 
-    // --- VALIDATE CASTLING BEFORE MODIFYING BOARD ---
+    // --- Validate Castling Before Modifying Board ---
     if (flag == FLAG_CASTLING)
     {
         // White

@@ -2,8 +2,6 @@
 
 #include "types.h"
 
-using Move = uint16_t;
-
 enum Promo : int {
     PROMO_NONE = 0,
     PROMO_N    = 1,

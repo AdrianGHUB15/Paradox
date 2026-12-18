@@ -5,30 +5,30 @@
 #include <cstddef>
 #include <cstdint>
 
-enum TTFlag : uint8_t {
+enum TTFlag : u8 {
     TT_EXACT = 0,
     TT_LOWER = 1,
     TT_UPPER = 2
 };
 
 struct TTEntry {
-    uint8_t depth;
-    uint8_t genBound;
-    Move    bestMove;
-    int16_t score;
+    u8   depth;
+    u8   genBound;
+    Move bestMove;
+    i16  score;
 };
 
 struct TTCluster {
-    TTEntry  entries[3];
-    uint32_t keys[3];
+    TTEntry entries[3];
+    u32     keys[3];
 };
 
 void tt_init(std::size_t megabytes);
 void tt_clear();
-void tt_store(uint64_t key, int depth, int ply, int score, TTFlag flag, Move bestMove);
+void tt_store(u64 key, int depth, int ply, int score, TTFlag flag, Move bestMove);
 
-bool tt_probe(uint64_t key, int depth, int ply, int alpha, int beta, int& score, Move& bestMove);
+bool tt_probe(u64 key, int depth, int ply, int alpha, int beta, int& score, Move& bestMove);
 
-Move tt_get_move(uint64_t key);
+Move tt_get_move(u64 key);
 
-uint16_t tt_hashfull();
+u16 tt_hashfull();
