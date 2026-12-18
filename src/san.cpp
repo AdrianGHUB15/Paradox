@@ -1,7 +1,7 @@
 #include "movegen.h"
 #include "san.h"
 
-static bool gives_check(Board& pos, Move m) {
+bool gives_check(Board& pos, Move m) {
     State st;
     pos.make_move(m, st);
     bool check = in_check(pos, pos.stm);

@@ -1,5 +1,6 @@
 ﻿#include "eval.h"
 #include "movegen.h"
+#include "san.h"
 #include "search.h"
 #include "see.h"
 #include "tt.h"
@@ -161,6 +162,21 @@ int move_score(Board& pos, Move m, int ply) {
     return history[from_sq(m)][to_sq(m)];
 }
 
+int qs_move_score(Board& pos, Move m) {
+    if (is_capture(m))
+    {
+
+        Piece victim   = is_ep(m) ? PAWN : pos.piece_at(to_sq(m));
+        Piece attacker = pos.piece_at(from_sq(m));
+
+        if (victim != NO_PIECE && attacker != NO_PIECE)
+            return 1000000 + PieceValue[victim] * 100 - PieceValue[attacker]
+                 + captureHistory[attacker][to_sq(m)][victim] / 4;
+    }
+
+    return history[from_sq(m)][to_sq(m)];
+}
+
 bool is_win(int score) { return score >= MATE - 1000; }
 
 bool is_loss(int score) { return score <= -MATE + 1000; }
@@ -278,6 +294,13 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
 
     MoveList list;
     generate_legal(pos, list);
+
+    
+    std::stable_sort(list.moves, list.moves + list.size,
+                     [&](Move a, Move b) 
+    { return qs_move_score(pos, a) > 
+             qs_move_score(pos, b); });
+
 
     for (int i = 0; i < list.size; i++)
     {
