@@ -121,14 +121,14 @@ std::string board_to_fen(const Board& pos) {
     return fen;
 }
 
-uint64_t perft(Board& pos, int depth) {
+u64 perft(Board& pos, int depth) {
     if (depth == 0)
         return 1;
 
     MoveList list;
     generate_legal(pos, list);
 
-    uint64_t nodes = 0;
+    u64 nodes = 0;
 
     for (int i = 0; i < list.size; ++i)
     {
@@ -143,11 +143,11 @@ uint64_t perft(Board& pos, int depth) {
     return nodes;
 }
 
-uint64_t perft_divide(Board& pos, int depth) {
+u64 perft_divide(Board& pos, int depth) {
     MoveList list;
     generate_legal(pos, list);
 
-    uint64_t total = 0;
+    u64 total = 0;
 
     auto global_start = std::chrono::high_resolution_clock::now();
 
@@ -159,7 +159,7 @@ uint64_t perft_divide(Board& pos, int depth) {
         auto start = std::chrono::high_resolution_clock::now();
 
         pos.make_move(m, st);
-        uint64_t n = perft(pos, depth - 1);
+        u64 n = perft(pos, depth - 1);
         pos.unmake_move(st);
 
         auto   end = std::chrono::high_resolution_clock::now();
@@ -204,12 +204,12 @@ void perft_break(Board& pos, int depth) {
     std::sort(ordered.begin(), ordered.end(),
               [&](Move a, Move b) { return move_sort_key(pos, a) < move_sort_key(pos, b); });
 
-    std::unordered_map<std::string, uint64_t> refMap;
+    std::unordered_map<std::string, u64> refMap;
     for (auto& r : ref)
         refMap[r.moveStr] = r.nodes;
 
-    uint64_t total_engine = 0;
-    uint64_t total_ref    = 0;
+    u64 total_engine = 0;
+    u64 total_ref    = 0;
 
     auto global_start = std::chrono::high_resolution_clock::now();
 
@@ -219,7 +219,7 @@ void perft_break(Board& pos, int depth) {
     {
         std::string key = move_to_string(m);
 
-        uint64_t refNodes = refMap.count(key) ? refMap[key] : 0;
+        u64 refNodes = refMap.count(key) ? refMap[key] : 0;
 
         auto start = std::chrono::high_resolution_clock::now();
 
@@ -227,7 +227,7 @@ void perft_break(Board& pos, int depth) {
 
         pos.make_move(m, st);
 
-        uint64_t engNodes = perft(pos, depth - 1);
+        u64 engNodes = perft(pos, depth - 1);
 
         pos.unmake_move(st);
 
@@ -302,13 +302,13 @@ static void run_perft_suite(const PerftSuiteConfig& config) {
             MoveList list;
             generate_legal(pos, list);
 
-            std::unordered_map<std::string, uint64_t> refMap;
+            std::unordered_map<std::string, u64> refMap;
 
             for (const auto& r : ref)
                 refMap[r.moveStr] = r.nodes;
 
-            uint64_t engineTotal    = 0;
-            uint64_t referenceTotal = 0;
+            u64 engineTotal    = 0;
+            u64 referenceTotal = 0;
 
             bool depthPassed = true;
 
@@ -324,7 +324,7 @@ static void run_perft_suite(const PerftSuiteConfig& config) {
 
                 pos.make_move(m, st);
 
-                uint64_t nodes = perft(pos, depth - 1);
+                u64 nodes = perft(pos, depth - 1);
 
                 pos.unmake_move(st);
 
@@ -342,7 +342,7 @@ static void run_perft_suite(const PerftSuiteConfig& config) {
                     continue;
                 }
 
-                uint64_t expected = it->second;
+                u64 expected = it->second;
 
                 referenceTotal += expected;
 

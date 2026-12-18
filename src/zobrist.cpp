@@ -2,12 +2,12 @@
 
 #include <random>
 
-uint64_t ZP[2][6][64];
-uint64_t Z_CASTLE[16];
-uint64_t Z_EP[8];
-uint64_t Z_STM;
+u64 ZP[2][6][64];
+u64 Z_CASTLE[16];
+u64 Z_EP[8];
+u64 Z_STM;
 
-static uint64_t rnd() {
+static u64 rnd() {
     static std::mt19937_64 gen(0x9E3779B97F4A7C15ULL);
     return gen();
 }
@@ -27,8 +27,8 @@ void zobrist_init() {
     Z_STM = rnd();
 }
 
-uint64_t compute_hash(const Board& pos) {
-    uint64_t h = 0;
+u64 compute_hash(const Board& pos) {
+    u64 h = 0;
 
     // pieces
     for (int c = 0; c < 2; c++)

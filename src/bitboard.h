@@ -4,11 +4,10 @@
 
 #include <cstdint>
 
-typedef uint64_t Bitboard;
+typedef u64 Bitboard;
 
 // Portable bit operations
-
-inline int lsb(uint64_t b) { return int(__builtin_ctzll(b)); }
+inline int lsb(u64 b) { return int(__builtin_ctzll(b)); }
 
 inline int pop_lsb_index(Bitboard& bb) {
     int sq = __builtin_ctzll(bb);
@@ -22,8 +21,8 @@ inline int pop_lsb(Bitboard& b) {
     return sq;
 }
 
-inline int popcount64(uint64_t b) { return int(__builtin_popcountll(b)); }
-inline int popcount(uint64_t b) { return popcount64(b); }
+inline int popcount64(u64 b) { return int(__builtin_popcountll(b)); }
+inline int popcount(u64 b) { return popcount64(b); }
 
 // Non‑sliding attack tables
 extern Bitboard KNIGHT_ATTACKS[64];

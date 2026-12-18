@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <iostream>
 
-extern uint64_t nodes;
+extern u64 nodes;
 
 Move run_bench(int depth) {
     static const char* bench_fens[] = {
@@ -45,8 +45,8 @@ Move run_bench(int depth) {
     limits.bench_mode    = false;  // disable built‑in bench summary
     limits.show_currmove = false;
 
-    uint64_t totalNodes = 0;
-    auto     benchStart = std::chrono::steady_clock::now();
+    u64  totalNodes = 0;
+    auto benchStart = std::chrono::steady_clock::now();
 
     Move lastMove = 0;
 
@@ -71,13 +71,12 @@ Move run_bench(int depth) {
         totalNodes += nodes;
     }
 
-    auto     benchEnd = std::chrono::steady_clock::now();
-    uint64_t ms =
-      std::chrono::duration_cast<std::chrono::milliseconds>(benchEnd - benchStart).count();
+    auto benchEnd = std::chrono::steady_clock::now();
+    u64  ms = std::chrono::duration_cast<std::chrono::milliseconds>(benchEnd - benchStart).count();
     if (ms == 0)
         ms = 1;
 
-    uint64_t nps = (totalNodes * 1000ULL) / ms;
+    u64 nps = (totalNodes * 1000ULL) / ms;
 
     std::cout << "bench: " << ms << " ms " << totalNodes << " nodes " << nps << " nps\n";
 

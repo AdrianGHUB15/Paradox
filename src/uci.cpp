@@ -21,7 +21,7 @@ void run_perft_suite_fast();
 void run_perft_suite_long();
 void run_perft_suite_very_long();
 
-uint64_t perft_divide(Board& pos, int depth);
+u64 perft_divide(Board& pos, int depth);
 
 // Helpers
 static int uci_square_to_index(const std::string& s, int pos) {
@@ -322,13 +322,11 @@ void uci_loop() {
             std::cout << "uciok\n";
         }
         else if (line == "isready")
-        {
             std::cout << "readyok\n";
-        }
+
         else if (line.rfind("setoption", 0) == 0)
-        {
             cmd_setoption(line);
-        }
+
         else if (line == "perftsuite fast")
         {
             run_perft_suite_fast();
@@ -345,29 +343,23 @@ void uci_loop() {
             std::cout.flush();
         }
         else if (line.rfind("position", 0) == 0)
-        {
             cmd_position(line);
-        }
+
         else if (line.rfind("go", 0) == 0)
-        {
             cmd_go(line);
-        }
+
         else if (line == "stop")
-        {
             stopRequested = true;
-        }
+
         else if (line == "quit")
-        {
             break;
-        }
+
         else if (line == "d")
-        {
             g_board.print();
-        }
+
         else if (line == "eval")
-        {
             cmd_eval();
-        }
+
         else if (line.rfind("bench", 0) == 0)
         {
             std::istringstream bss(line);

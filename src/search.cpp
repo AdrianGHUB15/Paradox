@@ -15,9 +15,9 @@
 #include <unordered_map>
 #include <vector>
 
-uint64_t nodes = 0, NODE_LIMIT = 0;
+u64 nodes = 0, NODE_LIMIT = 0;
 
-uint32_t nodes_printing = 50000000ULL;
+u32 nodes_printing = 50000000ULL;
 
 Move finalPV[128];
 Move currentPV[128];
@@ -57,8 +57,8 @@ struct RootMove {
     Move move = 0;
     Move pv[128]{};
 
-    int      pv_len = 0, seldepth = 0, score = -VALUE_INFINITE;
-    uint64_t effort = 0;
+    int pv_len = 0, seldepth = 0, score = -VALUE_INFINITE;
+    u64 effort = 0;
 };
 
 enum NodeType {
@@ -67,8 +67,8 @@ enum NodeType {
     Root
 };
 
-static std::vector<RootMove>              rootMoves;
-static std::unordered_map<Move, uint64_t> rootMoveEffort;
+static std::vector<RootMove>         rootMoves;
+static std::unordered_map<Move, u64> rootMoveEffort;
 
 std::chrono::steady_clock::time_point startTime;
 
@@ -78,14 +78,14 @@ static void sort_root_moves() {
                      [](const RootMove& a, const RootMove& b) { return a.score > b.score; });
 }
 
-uint64_t elapsed_ms() {
-    return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
-                                   std::chrono::steady_clock::now() - startTime)
-                                   .count());
+u64 elapsed_ms() {
+    return static_cast<u64>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                              std::chrono::steady_clock::now() - startTime)
+                              .count());
 }
 
-uint64_t update_nps() {
-    uint64_t ms = elapsed_ms();
+u64 update_nps() {
+    u64 ms = elapsed_ms();
 
     if (ms == 0)
         ms = 1;
@@ -161,6 +161,21 @@ int move_score(Board& pos, Move m, int ply) {
     return history[from_sq(m)][to_sq(m)];
 }
 
+int qs_move_score(Board& pos, Move m) {
+    if (is_capture(m))
+    {
+
+        Piece victim   = is_ep(m) ? PAWN : pos.piece_at(to_sq(m));
+        Piece attacker = pos.piece_at(from_sq(m));
+
+        if (victim != NO_PIECE && attacker != NO_PIECE)
+            return 1000000 + PieceValue[victim] * 100 - PieceValue[attacker]
+                 + captureHistory[attacker][to_sq(m)][victim] / 4;
+    }
+
+    return history[from_sq(m)][to_sq(m)];
+}
+
 bool is_win(int score) { return score >= MATE - 1000; }
 
 bool is_loss(int score) { return score <= -MATE + 1000; }
@@ -180,16 +195,16 @@ bool time_up() {
     if (TIME_LIMIT_MS <= 0)
         return false;
 
-    return elapsed_ms() >= uint64_t(TIME_LIMIT_MS);
+    return elapsed_ms() >= u64(TIME_LIMIT_MS);
 }
 
 void print_info(int         depth,
                 int         seldepth,
                 int         score,
-                uint64_t    ms,
-                uint64_t    nodes,
-                uint64_t    nps,
-                uint16_t    hashfull,
+                u64         ms,
+                u64         nodes,
+                u64         nps,
+                u16         hashfull,
                 Move        pv[],
                 int         pv_len,
                 const char* bound        = nullptr,
@@ -394,7 +409,8 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
         State nullState;
         pos.make_null_move(nullState);
 
-        int nullValue = -negamax<NonPV>(pos, depth - reduction, ply + 1, -beta, -beta + 1, !cutNode);
+        int nullValue =
+          -negamax<NonPV>(pos, depth - reduction, ply + 1, -beta, -beta + 1, !cutNode);
 
         pos.unmake_null_move(nullState);
 
@@ -497,7 +513,7 @@ moves_loop:
         bool capture   = is_capture(m);
         bool promotion = is_promo(m);
 
-        uint64_t moveNodesStart = nodes;
+        u64 moveNodesStart = nodes;
 
         State st;
         pos.make_move(m, st);
@@ -515,8 +531,7 @@ moves_loop:
         }
 
         // Futility Pruning
-        if (!PvNode && !rootNode && !isCheck && quiet
-            && eval + 120 * depth <= alpha)
+        if (!PvNode && !rootNode && !isCheck && quiet && eval + 120 * depth <= alpha)
         {
             pos.unmake_move(st);
             continue;
@@ -559,6 +574,9 @@ moves_loop:
 
             std::cout << " currmove " << move_to_string(ParentMove) << " currmovenumber " << i + 1
                       << " nodes " << nodes;
+
+            if (!CanPrint)
+                std::cout << '\n';
         }
 
         if (moveCount == 1 && PvNode)
@@ -775,11 +793,11 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
     nodes      = 0;
     NODE_LIMIT = limits.nodes;
 
-    uint64_t lastDepthNodes         = 0;
-    Move     previousBestMove       = 0;
-    int      previousIterationScore = 0;
-    int      stableBestMoveCount    = 0;
-    bool     havePreviousIteration  = false;
+    u64  lastDepthNodes         = 0;
+    Move previousBestMove       = 0;
+    int  previousIterationScore = 0;
+    int  stableBestMoveCount    = 0;
+    bool havePreviousIteration  = false;
 
     int dynamicSoftTimeLimit = SOFT_TIME_LIMIT_MS;
 
@@ -788,7 +806,7 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
     for (int depth = 1; depth <= deepenDepth; depth++)
     {
         // Soft time limit: don't start another iteration.
-        if (depth > 1 && dynamicSoftTimeLimit > 0 && elapsed_ms() >= uint64_t(dynamicSoftTimeLimit))
+        if (depth > 1 && dynamicSoftTimeLimit > 0 && elapsed_ms() >= u64(dynamicSoftTimeLimit))
             break;
 
         pvIdx  = 0;
@@ -866,8 +884,8 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
             }
         }
 
-        uint64_t ms  = elapsed_ms();
-        uint64_t nps = update_nps();
+        u64 ms  = elapsed_ms();
+        u64 nps = update_nps();
 
         if (!interrupted)
         {
@@ -937,10 +955,10 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
                 }
 
                 // Estimate the cost of the next iteration.
-                uint64_t estimatedNextMs =
-                  2 * (nodes - lastDepthNodes) * 1000ULL / std::max(uint64_t(1), update_nps());
+                u64 estimatedNextMs =
+                  2 * (nodes - lastDepthNodes) * 1000ULL / std::max(u64(1), update_nps());
 
-                if (uint64_t(timeLeft) < estimatedNextMs)
+                if (u64(timeLeft) < estimatedNextMs)
                 {
                     std::cout
                       << "info string insufficient time for next iteration, stopping at depth "
@@ -980,8 +998,8 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
     }
     if (limits.bench_mode)
     {
-        uint64_t ms  = elapsed_ms();
-        uint64_t nps = update_nps();
+        u64 ms  = elapsed_ms();
+        u64 nps = update_nps();
 
         std::cout << "info string bench summary: " << nodes << " nodes " << nps << " nps\n";
         std::cout << "bench: " << ms << " ms " << nodes << " nodes " << nps << " nps" << std::endl;

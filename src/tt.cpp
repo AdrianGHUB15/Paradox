@@ -1,5 +1,5 @@
-#include "tt.h"
 #include "search.h"
+#include "tt.h"
 
 #include <algorithm>
 #include <cstring>
@@ -8,11 +8,11 @@
 static TTCluster* TT     = nullptr;
 static size_t     TTSize = 0;
 
-static uint32_t tt_signature(uint64_t key) { return static_cast<uint32_t>(key >> 32); }
+static u32 tt_signature(u64 key) { return static_cast<u32>(key >> 32); }
 
-static uint32_t get_signature(const TTCluster& cluster, int index) { return cluster.keys[index]; }
+static u32 get_signature(const TTCluster& cluster, int index) { return cluster.keys[index]; }
 
-static void set_signature(TTCluster& cluster, int index, uint32_t signature) {
+static void set_signature(TTCluster& cluster, int index, u32 signature) {
     cluster.keys[index] = signature;
 }
 
@@ -36,7 +36,7 @@ static int score_from_tt(int score, int ply) {
     return score;
 }
 
-static size_t tt_index(uint64_t key) { return key & (TTSize - 1); }
+static size_t tt_index(u64 key) { return key & (TTSize - 1); }
 
 void tt_init(std::size_t megabytes) {
     delete[] TT;
@@ -47,7 +47,7 @@ void tt_init(std::size_t megabytes) {
     if (megabytes == 0)
         return;
 
-    size_t bytes   = megabytes * 1024ULL * 1024ULL;
+    size_t bytes    = megabytes * 1024ULL * 1024ULL;
     size_t clusters = bytes / sizeof(TTCluster);
 
     size_t size = 1;
@@ -67,12 +67,12 @@ void tt_clear() {
     std::memset(TT, 0, TTSize * sizeof(TTCluster));
 }
 
-Move tt_get_move(uint64_t key) {
+Move tt_get_move(u64 key) {
     if (!TT || TTSize == 0)
         return 0;
 
-    TTCluster& cluster = TT[tt_index(key)];
-    uint32_t   signature = tt_signature(key);
+    TTCluster& cluster   = TT[tt_index(key)];
+    u32        signature = tt_signature(key);
 
     for (int i = 0; i < 3; ++i)
         if (get_signature(cluster, i) == signature && cluster.entries[i].depth != 0)
@@ -81,7 +81,7 @@ Move tt_get_move(uint64_t key) {
     return 0;
 }
 
-bool tt_probe(uint64_t key, int depth, int ply, int alpha, int beta, int& score, Move& bestMove) {
+bool tt_probe(u64 key, int depth, int ply, int alpha, int beta, int& score, Move& bestMove) {
 
     bestMove = 0;
 
@@ -89,7 +89,7 @@ bool tt_probe(uint64_t key, int depth, int ply, int alpha, int beta, int& score,
         return false;
 
     TTCluster& cluster   = TT[tt_index(key)];
-    uint32_t   signature = tt_signature(key);
+    u32        signature = tt_signature(key);
 
     for (int i = 0; i < 3; ++i)
     {
@@ -132,13 +132,13 @@ bool tt_probe(uint64_t key, int depth, int ply, int alpha, int beta, int& score,
     return false;
 }
 
-void tt_store(uint64_t key, int depth, int ply, int score, TTFlag flag, Move bestMove) {
+void tt_store(u64 key, int depth, int ply, int score, TTFlag flag, Move bestMove) {
 
     if (!TT || TTSize == 0)
         return;
 
     TTCluster& cluster   = TT[tt_index(key)];
-    uint32_t   signature = tt_signature(key);
+    u32        signature = tt_signature(key);
 
     int replacement  = 0;
     int weakestDepth = 256;
@@ -182,17 +182,17 @@ void tt_store(uint64_t key, int depth, int ply, int score, TTFlag flag, Move bes
     }
 
 store:
-        TTEntry& entry = cluster.entries[replacement];
+    TTEntry& entry = cluster.entries[replacement];
 
-        set_signature(cluster, replacement, signature);
+    set_signature(cluster, replacement, signature);
 
-    entry.depth    = static_cast<uint8_t>(std::clamp(depth, 1, 255));
-    entry.genBound = static_cast<uint8_t>(flag);
-    entry.score    = static_cast<int16_t>(score_to_tt(score, ply));
+    entry.depth    = static_cast<u8>(std::clamp(depth, 1, 255));
+    entry.genBound = static_cast<u8>(flag);
+    entry.score    = static_cast<i16>(score_to_tt(score, ply));
     entry.bestMove = bestMove;
 }
 
-uint16_t tt_hashfull() {
+u16 tt_hashfull() {
     if (!TT || TTSize == 0)
         return 0;
 
@@ -206,5 +206,5 @@ uint16_t tt_hashfull() {
                 ++used;
     }
 
-    return static_cast<uint16_t>((used * 1000) / (sample * 3));
+    return static_cast<u16>((used * 1000) / (sample * 3));
 }

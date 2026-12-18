@@ -257,6 +257,7 @@ void init_bitboards() {
             bb |= file_mask[f - 1];
         if (f < 7)
             bb |= file_mask[f + 1];
+
         adjacent_files_mask[f] = bb;
     }
 
@@ -406,8 +407,8 @@ void init_magics() {
         {
             Bitboard occ     = index_to_occ(idx, mask);
             Bitboard attacks = attacks_bishop(sq, occ);
-            uint32_t magicIndex =
-              (uint32_t) (((occ & bishopMasks[sq]) * bishopMagics[sq]) >> bishopShifts[sq]);
+            u32      magicIndex =
+              (u32) (((occ & bishopMasks[sq]) * bishopMagics[sq]) >> bishopShifts[sq]);
             bishopAttacks[sq][magicIndex] = attacks;
         }
     }
@@ -423,8 +424,7 @@ void init_magics() {
         {
             Bitboard occ     = index_to_occ(idx, mask);
             Bitboard attacks = attacks_rook(sq, occ);
-            uint32_t magicIndex =
-              (uint32_t) (((occ & rookMasks[sq]) * rookMagics[sq]) >> rookShifts[sq]);
+            u32 magicIndex   = (u32) (((occ & rookMasks[sq]) * rookMagics[sq]) >> rookShifts[sq]);
             rookAttacks[sq][magicIndex] = attacks;
         }
     }

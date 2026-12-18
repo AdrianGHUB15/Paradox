@@ -3,8 +3,8 @@
 #include "board.h"
 
 // Core perft
-uint64_t perft(Board& pos, int depth);
-uint64_t perft_divide(Board& pos, int depth);
+u64 perft(Board& pos, int depth);
+u64 perft_divide(Board& pos, int depth);
 
 // Reference-based debugging
 void perft_break(Board& pos, int depth);
