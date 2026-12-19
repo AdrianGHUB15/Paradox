@@ -10,3 +10,8 @@ Paradox is a UCI-compatible chess engine written in C++, its just a fun hobby th
 | **Threads** | Sets the number of CPU threads used for searching, currently a dummy placeholder. |
 | **Clear Hash** | Clears the transposition table, removing previously stored search information. |
 
+In no particular order, thanks to these people for contributing either ideas, tests, hardware or help
+
+[Eren Araz](https://github.com/ProgramciDusunur), author of Potential
+[Andrew Grant](https://github.com/AndyGrant), the lead developer of torch and the author of Ethereal
+[Deez](https://github.com/Dejon51), the author of Crustik
