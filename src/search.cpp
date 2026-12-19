@@ -386,6 +386,10 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
     if (depth <= 6 && !rootNode && !is_decisive(beta) && beta <= eval - 100 * depth)
         return eval;
 
+    // Internal Iterative Reductions (IIR)
+    if (!ttMove && depth >= 4)
+        depth--;
+
     // Null Move Pruning (NMP)
     if (!PvNode && !rootNode && eval >= beta + 200 && ply >= nmpMinPly)
     {
