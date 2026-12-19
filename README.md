@@ -14,4 +14,6 @@ In no particular order, thanks to these people for contributing either ideas, te
 
 [Eren Araz](https://github.com/ProgramciDusunur), author of Potential  
 [Andrew Grant](https://github.com/AndyGrant), the lead developer of torch and the author of Ethereal  
-[Deez](https://github.com/Dejon51), the author of Crustik
+[Deez](https://github.com/Dejon51), the author of Crustik  
+[Dan](https://github.com/kelseyde), an author / contributer of calvin, hobbes and wakwak  
+[Gyatso Neesham](https://github.com/GyatsoYT), author of Gyatso  
