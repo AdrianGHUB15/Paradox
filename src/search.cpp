@@ -548,7 +548,7 @@ moves_loop:
         }
 
         fullDepth = depth - 1 + extension;
-        newDepth  = fullDepth - reduction;
+        newDepth = std::max(1, fullDepth - reduction);
 
         if (showCurrMove && rootNode && nodes > nodes_printing)
         {
@@ -564,43 +564,32 @@ moves_loop:
                 std::cout << '\n';
         }
 
-        if (moveCount == 1 && PvNode)
+        if (depth >= 2 && moveCount > 1)
+        {
+            if (CanPrint)
+                std::cout << " searching at depth " << newDepth + 1;
+
+            score = -negamax<NonPV>(pos, newDepth, ply + 1, -(alpha + 1), -alpha, true);
+            print_search_result(CanPrint, score, alpha, alpha + 1);
+        }
+
+        else if (!PvNode || moveCount > 1)
+        {
+            if (CanPrint)
+                std::cout << " searching at depth " << fullDepth + 1;
+
+            // Later moves: reduced-depth scout search.
+            score = -negamax<NonPV>(pos, fullDepth, ply + 1, -(alpha + 1), -alpha, !cutNode);
+            print_search_result(CanPrint, score, alpha, alpha + 1);
+        }
+
+        if (PvNode && (moveCount == 1 || score > alpha))
         {
             if (CanPrint)
                 std::cout << " searching at depth " << fullDepth + 1;
 
             score = -negamax<PV>(pos, fullDepth, ply + 1, -beta, -alpha, false);
             print_search_result(CanPrint, score, alpha, beta);
-        }
-        else
-        {
-            if (CanPrint)
-                std::cout << " searching at depth " << newDepth + 1;
-
-            // Later moves: reduced-depth scout search.
-            score = -negamax<NonPV>(pos, newDepth, ply + 1, -alpha - 1, -alpha, !cutNode);
-            print_search_result(CanPrint, score, alpha, alpha + 1);
-
-            if (!interrupted && reduction > 0 && score > alpha)
-            {
-                if (CanPrint)
-                    std::cout << "info re-searching " << move_to_string(ParentMove) << " at depth "
-                              << fullDepth + 1 << " nodes " << nodes;
-
-                score = -negamax<NonPV>(pos, fullDepth, ply + 1, -alpha - 1, -alpha, !cutNode);
-                print_search_result(CanPrint, score, alpha, alpha + 1);
-            }
-
-            if (!interrupted && score > alpha && score < beta && PvNode)
-            {
-
-                if (CanPrint)
-                    std::cout << "info re-searching " << move_to_string(ParentMove) << " at depth "
-                              << fullDepth << " nodes " << nodes;
-
-                score = -negamax<PV>(pos, fullDepth, ply + 1, -beta, -alpha, false);
-                print_search_result(CanPrint, score, alpha, beta);
-            }
         }
 
         pos.unmake_move(st);
