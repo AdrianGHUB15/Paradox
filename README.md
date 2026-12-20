@@ -18,7 +18,7 @@ Paradox's current rankings:
 
 | Version | CCRL Blitz (120 + 1) | CCRL 40/15 | COPE |
 |---|---:|---:|---|
-| Paradox 2.0.0 | ~1500 Elo (#800) | N/A | Not tested for COPE **yet**... |
+| Paradox 2.0.0 | ~1500 Elo (~ #800) | N/A | Not tested for COPE **yet**... |
 
 In no particular order, thanks to these people for contributing either ideas, tests, hardware or help
 
