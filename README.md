@@ -15,7 +15,7 @@ Paradox is a UCI-compatible chess engine written in C++, its just a fun hobby th
 ## Strength
 
 Paradox's rankings:
-|----------------------CCRL---------------------|--------COPE---------|
+| CCRL | COPE |
 | Version | CCRl Blitz (120 + 1) | CCRL 40 / 15 | **N/A for anything :p** |
 |---|---|---|
 | Paradox 2.0.0 | ~ 1500 ~ # 800 | N / A | **yet...** |
