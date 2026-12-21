@@ -508,7 +508,7 @@ moves_loop:
         bool CanPrint = showCurrMove && rootNode && nodes > nodes_printing && MoreInfo;
 
         // History Pruning
-        if (!PvNode && !rootNode && !isCheck && depth <= 4 && quiet
+        if (!rootNode && !isCheck && depth <= 4 && quiet
             && history[from_sq(m)][to_sq(m)] < -750)
         {
             pos.unmake_move(st);
