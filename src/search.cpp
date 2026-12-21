@@ -507,19 +507,22 @@ moves_loop:
         bool quiet    = !capture && !promotion && !isCheck;
         bool CanPrint = showCurrMove && rootNode && nodes > nodes_printing && MoreInfo;
 
-        // History Pruning
-        if (!PvNode && !rootNode && !isCheck && depth <= 4 && quiet
-            && history[from_sq(m)][to_sq(m)] < -750)
+        if (!rootNode && !is_loss(bestScore))
         {
-            pos.unmake_move(st);
-            continue;
-        }
+            // History Pruning
+            if (!PvNode && !isCheck && depth <= 4 && quiet
+                && history[from_sq(m)][to_sq(m)] < -750)
+            {
+                pos.unmake_move(st);
+                continue;
+            }
 
-        // Futility Pruning
-        if (!PvNode && !rootNode && !isCheck && quiet && eval + 120 * depth <= alpha)
-        {
-            pos.unmake_move(st);
-            continue;
+            // Futility Pruning
+            if (!PvNode && !isCheck && quiet && eval + 120 * depth <= alpha)
+            {
+                pos.unmake_move(st);
+                continue;
+            }
         }
 
         if (quiet)
