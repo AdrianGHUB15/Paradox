@@ -421,6 +421,9 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
         }
     }
 
+    if (depth >= 6 && !allNode && !ttMove)
+        depth--;
+
     // Razoring
     if (!PvNode && !rootNode && !is_decisive(alpha) && eval + 250 * depth <= alpha)
         return qsearch<NonPV>(pos, alpha, beta, ply);
