@@ -648,12 +648,10 @@ moves_loop:
                 update_capture_history(pos, m, depth);
 
             else
-            {
                 update_history(m, bonus);
 
-                killers[ply][1] = killers[ply][0];
-                killers[ply][0] = m;
-            }
+            killers[ply][1] = killers[ply][0];
+            killers[ply][0] = m;
 
             for (int j = 0; j < quietMoveCount; j++)
                 if (quietMoves[j] != m)
