@@ -510,7 +510,7 @@ moves_loop:
         if (!rootNode && !is_loss(bestScore))
         {
             // History Pruning
-            if (!PvNode && !isCheck && depth <= 4 && quiet
+            if (!PvNode && depth <= 4 && quiet
                 && history[from_sq(m)][to_sq(m)] < -750)
             {
                 pos.unmake_move(st);
