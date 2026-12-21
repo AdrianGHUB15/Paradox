@@ -136,96 +136,8 @@ inline bool Board::make_move(Move m, State& st) {
 
     Piece pc = piece_at(from);
 
-    if (pc == NO_PIECE)
-        return false;
-
     Bitboard fromBB = 1ULL << from;
     Bitboard toBB   = 1ULL << to;
-
-    // --- Validate Castling Before Modifying Board ---
-    if (flag == FLAG_CASTLING)
-    {
-        // White
-        if (us == WHITE)
-        {
-            if (to == 6)
-            {  // e1->g1
-                if (!(castling & CASTLE_WK))
-                    return false;
-
-                if (in_check(*this, WHITE))
-                    return false;
-
-                if (square_attacked(5, BLACK))
-                    return false;
-
-                if (square_attacked(6, BLACK))
-                    return false;
-
-                if (!(pieceBB[WHITE][ROOK] & (1ULL << 7)))
-                    return false;
-            }
-            else if (to == 2)
-            {  // e1->c1
-                if (!(castling & CASTLE_WQ))
-                    return false;
-
-                if (in_check(*this, WHITE))
-                    return false;
-
-                if (square_attacked(3, BLACK))
-                    return false;
-
-                if (square_attacked(2, BLACK))
-                    return false;
-
-                if (!(pieceBB[WHITE][ROOK] & (1ULL << 0)))
-                    return false;
-            }
-            else
-                return false;
-        }
-        // Black
-        else
-        {
-            if (to == 62)
-            {  // e8->g8
-                if (!(castling & CASTLE_BK))
-                    return false;
-
-                if (in_check(*this, BLACK))
-                    return false;
-
-                if (square_attacked(61, WHITE))
-                    return false;
-
-                if (square_attacked(62, WHITE))
-                    return false;
-
-                if (!(pieceBB[BLACK][ROOK] & (1ULL << 63)))
-                    return false;
-            }
-            else if (to == 58)
-            {  // e8->c8
-                if (!(castling & CASTLE_BQ))
-                    return false;
-
-                if (in_check(*this, BLACK))
-                    return false;
-
-                if (square_attacked(59, WHITE))
-                    return false;
-
-                if (square_attacked(58, WHITE))
-                    return false;
-
-                if (!(pieceBB[BLACK][ROOK] & (1ULL << 56)))
-                    return false;
-            }
-            else
-                return false;
-        }
-    }
 
     // Update the 50-move rule clock
     if (pc == PAWN || flag == FLAG_CAPTURE || flag == FLAG_ENPASSANT)
@@ -297,12 +209,10 @@ inline bool Board::make_move(Move m, State& st) {
     // promotions
     Piece newPc = pc;
     if (promo != PROMO_NONE)
-    {
         newPc = (promo == PROMO_N   ? KNIGHT
                  : promo == PROMO_B ? BISHOP
                  : promo == PROMO_R ? ROOK
                                     : QUEEN);
-    }
 
     // add piece to destination
     pieceBB[us][newPc] |= toBB;
