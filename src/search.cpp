@@ -5,7 +5,6 @@
 #include "tt.h"
 
 #include <algorithm>
-#include <cassert>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -19,22 +18,22 @@ u64 nodes = 0, NODE_LIMIT = 0;
 
 u32 nodes_printing = 50000000ULL;
 
-Move finalPV[128];
-Move currentPV[128];
+constexpr int MAX_PLY = 128;
 
-static Move killers[128][2];
+Move finalPV[MAX_PLY];
+Move currentPV[MAX_PLY];
+
+static Move killers[MAX_PLY][2];
 
 static int captureHistory[6][64][6];
 static int history[64][64];
-
-constexpr int MAX_PLY = 128;
 
 static Move pvTable[MAX_PLY][MAX_PLY];
 static int  pvLength[MAX_PLY];
 
 static int pvIdx, pvLast, nmpMinPly, multiPV = 1;
 
-static constexpr int ASPIRATION_WINDOW = 25;
+constexpr int ASPIRATION_WINDOW = 25;
 
 int finalPV_len   = 0;
 int finalScore    = 0;
@@ -49,7 +48,7 @@ int rootDepth          = 0;
 int TIME_LIMIT_MS      = 0;
 int SOFT_TIME_LIMIT_MS = 0;
 
-int VALUE_INFINITE = MATE + 1;
+constexpr int VALUE_INFINITE = MATE + 1;
 
 bool stopRequested, infiniteSearch, interrupted, MoreInfo, showCurrMove = true;
 
@@ -57,7 +56,10 @@ struct RootMove {
     Move move = 0;
     Move pv[128]{};
 
-    int pv_len = 0, seldepth = 0, score = -VALUE_INFINITE;
+    int pv_len   = 0;
+    int seldepth = 0;
+    int score    = -VALUE_INFINITE;
+
     u64 effort = 0;
 };
 
@@ -93,7 +95,7 @@ u64 update_nps() {
     return nodes * 1000ULL / ms;
 }
 
-static constexpr int PieceValue[6] = {
+constexpr int PieceValue[6] = {
   100,   // pawn
   320,   // knight
   330,   // bishop
@@ -124,14 +126,12 @@ void update_history(Move m, int bonus) {
     h += bonus - h * std::abs(bonus) / 16384;
 }
 
-void update_capture_history(Board& pos, Move m, int depth) {
+void update_capture_history(Board& pos, Move m, int bonus) {
     Piece attacker = pos.piece_at(from_sq(m));
     Piece victim   = is_ep(m) ? PAWN : pos.piece_at(to_sq(m));
 
     if (attacker == NO_PIECE || victim == NO_PIECE)
         return;
-
-    int bonus = std::min(2048, depth * depth * 16);
 
     int& h = captureHistory[attacker][to_sq(m)][victim];
 
@@ -146,10 +146,8 @@ int move_score(Board& pos, Move m, int ply) {
         Piece attacker = pos.piece_at(from_sq(m));
 
         if (victim != NO_PIECE && attacker != NO_PIECE)
-        {
             return 30000000 + PieceValue[victim] * 100 - PieceValue[attacker]
                  + captureHistory[attacker][to_sq(m)][victim] / 4;
-        }
     }
 
     if (m == killers[ply][0])
@@ -194,13 +192,6 @@ void print_info(int         depth,
                 int         pv_len,
                 const char* bound        = nullptr,
                 int         multipvIndex = 1) {
-    auto is_mate = [&](int s) {
-        return s >= MATE - 1000;  // delivering mate
-    };
-
-    auto is_mated = [&](int s) {
-        return s <= -MATE + 1000;  // being mated
-    };
 
     auto score_to_mate = [&](int s) {
         int plies = (s > 0 ? MATE - s : MATE + s);
@@ -210,10 +201,10 @@ void print_info(int         depth,
     printf("info depth %d seldepth %d", depth, seldepth);
     printf(" multipv %d", multipvIndex);
 
-    if (is_mate(score))
+    if (is_win(score))
         printf(" score mate %d", score_to_mate(score));
 
-    else if (is_mated(score))
+    else if (is_loss(score))
         printf(" score mate -%d", score_to_mate(score));
 
     else
@@ -239,12 +230,7 @@ void print_info(int         depth,
 template<NodeType nodeType>
 int qsearch(Board& pos, int alpha, int beta, int ply) {
 
-    static_assert(nodeType != Root);
-
     constexpr bool PvNode = nodeType == PV;
-
-    assert(alpha >= -VALUE_INFINITE && alpha < beta && beta <= VALUE_INFINITE);
-    assert(PvNode || alpha == beta - 1);
 
     seldepth = std::max(seldepth, ply);
 
@@ -254,6 +240,7 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
         return 0;
     }
 
+    // 50 Move Rule (50MR)
     if (pos.halfmoveClock >= 100)
     {
         if (in_check(pos, pos.stm))
@@ -268,6 +255,7 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
         return 0;
     }
 
+    // Stand Pat
     int standPat = evaluate(pos);
 
     if (standPat >= beta)
@@ -287,6 +275,7 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
         if (!is_capture(m))
             continue;
 
+        // Static Exchange Evaluation (SEE)
         if (see(pos, m) < -50)
             continue;
 
@@ -322,6 +311,7 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
 
     pvLength[ply] = ply;
 
+    // 3 Fold Repetition
     if (pos.is_repetition() && ply > 0)
         return 0;
 
@@ -331,6 +321,7 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
         return 0;
     }
 
+    // 50 Move Rule (50MR)
     if (pos.halfmoveClock >= 100)
     {
         if (in_check(pos, pos.stm))
@@ -345,6 +336,7 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
         return 0;
     }
 
+    // Mate Distance Pruning (MDP)
     if (!rootNode)
     {
         alpha = std::max(alpha, -MATE + ply);
@@ -362,14 +354,10 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
 
     depth = std::min(depth, MAX_PLY - 1);
 
-    assert(-VALUE_INFINITE <= alpha && alpha < beta && beta <= VALUE_INFINITE);
-    assert(PvNode || (alpha == beta - 1));
-    assert(0 < depth && depth < MAX_PLY);
-    assert(!(PvNode && cutNode));
-
     Move ttMove  = 0;
     int  ttScore = 0;
 
+    // Transposition Table (TT)
     if (tt_probe(pos.hash, depth, ply, alpha, beta, ttScore, ttMove))
     {
         if (ply != 0 && !PvNode)
@@ -509,15 +497,14 @@ moves_loop:
 
         if (!rootNode && !is_loss(bestScore))
         {
-            // History Pruning
-            if (!PvNode && !isCheck && depth <= 4 && quiet
-                && history[from_sq(m)][to_sq(m)] < -750)
+            // History Pruning (HP)
+            if (!PvNode && !isCheck && depth <= 4 && quiet && history[from_sq(m)][to_sq(m)] < -750)
             {
                 pos.unmake_move(st);
                 continue;
             }
 
-            // Futility Pruning
+            // Futility Pruning (FP)
             if (!PvNode && !isCheck && quiet && eval + 120 * depth <= alpha)
             {
                 pos.unmake_move(st);
@@ -536,9 +523,11 @@ moves_loop:
         int fullDepth = 0;
         int score     = 0;
 
+        // Check Extensions
         if (isCheck)
             extension++;
 
+        // Late Move Reductions (LMR)
         if (depth >= 3 && moveCount >= 4 && quiet)
         {
             reduction = int(0.75 + std::log(depth) * std::log(moveCount) / 2.25);
@@ -567,6 +556,7 @@ moves_loop:
                 std::cout << '\n';
         }
 
+        // Principal Variation Search (PVS)
         if (moveCount == 1 && PvNode)
         {
             if (CanPrint)
@@ -662,6 +652,7 @@ moves_loop:
             break;
         }
     }
+    // Transposition Table (Storing) (TT)
     if (!interrupted)
     {
 
@@ -1000,5 +991,5 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
     if (currentPV_len > 0)
         return currentPV[0];  // partial PV from interrupted depth
 
-    return bestMove;  // fallback (should never be 0 now)
+    return bestMove;
 }
