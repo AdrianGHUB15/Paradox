@@ -23,7 +23,7 @@ Paradox's current rankings:
 In no particular order, thanks to these people for contributing either ideas, tests, hardware or help
 
 [Eren Araz](https://github.com/ProgramciDusunur), author of Potential  
-[Andrew Grant](https://github.com/AndyGrant), the lead developer of torch and the author of Ethereal  
+[Andrew Grant](https://github.com/AndyGrant), the lead developer of Torch and the author of Ethereal  
 [Deez](https://github.com/Dejon51), the author of Crustik  
-[Dan](https://github.com/kelseyde), an author / contributer of calvin, hobbes and wakwak  
+[Dan](https://github.com/kelseyde), an author / contributer of Calvin, Hobbes and Wakwak  
 [Gyatso Neesham](https://github.com/GyatsoYT), author of Gyatso  
