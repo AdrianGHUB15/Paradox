@@ -28,6 +28,11 @@ static Move killers[MAX_PLY][2];
 static int captureHistory[6][64][6];
 static int history[64][64];
 
+static Piece previousPiece[MAX_PLY];
+static int   previousTo[MAX_PLY];
+
+static i16 continuationHistory[6][64][2][6][64];
+
 static Move pvTable[MAX_PLY][MAX_PLY];
 static int  pvLength[MAX_PLY];
 
@@ -138,6 +143,15 @@ void update_capture_history(Board& pos, Move m, int bonus) {
     h += bonus - h * bonus / 16384;
 }
 
+void update_continuation_history(Piece previousPiece, int previousTo, Color side, Piece piece, int to, int bonus) {
+    if (previousPiece == NO_PIECE || piece == NO_PIECE)
+        return;
+
+    i16& h = continuationHistory[previousPiece][previousTo][side][piece][to];
+
+    h += bonus - h * std::abs(bonus) / 16384;
+}
+
 int move_score(Board& pos, Move m, int ply) {
 
     if (is_capture(m))
@@ -156,7 +170,14 @@ int move_score(Board& pos, Move m, int ply) {
     if (m == killers[ply][1])
         return 19000000;
 
-    return history[from_sq(m)][to_sq(m)];
+    Piece piece = pos.piece_at(from_sq(m));
+
+    int score = history[from_sq(m)][to_sq(m)];
+
+    if (previousPiece[ply] != NO_PIECE && piece != NO_PIECE)
+        score += continuationHistory[previousPiece[ply]][previousTo[ply]][pos.stm][piece][to_sq(m)];
+
+    return score;
 }
 
 bool is_win(int score) { return score >= MATE - 1000; }
@@ -382,6 +403,8 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
         State nullState;
         pos.make_null_move(nullState);
 
+        previousPiece[ply + 1] = NO_PIECE;
+
         int nullValue =
           -negamax<NonPV>(pos, depth - reduction, ply + 1, -beta, -beta + 1, !cutNode);
 
@@ -482,14 +505,18 @@ moves_loop:
             }
         }
         Move ParentMove = m;
+        bool capture    = is_capture(m);
+        bool promotion  = is_promo(m);
 
-        bool capture   = is_capture(m);
-        bool promotion = is_promo(m);
+        Piece movedPiece = pos.piece_at(from_sq(m));
+        int   movedTo    = to_sq(m);
 
-        u64 moveNodesStart = nodes;
-
+        u64   moveNodesStart = nodes;
         State st;
         pos.make_move(m, st);
+
+        previousPiece[ply + 1] = movedPiece;
+        previousTo[ply + 1]    = movedTo;
 
         bool isCheck  = in_check(pos, pos.stm);
         bool quiet    = !capture && !promotion && !isCheck;
@@ -641,13 +668,30 @@ moves_loop:
             {
                 update_history(m, bonus);
 
+                if (quiet)
+                {
+                    Piece piece = pos.piece_at(from_sq(m));
+
+                    update_continuation_history(previousPiece[ply], previousTo[ply], pos.stm, piece, to_sq(m), bonus);
+                }
+
                 killers[ply][1] = killers[ply][0];
                 killers[ply][0] = m;
             }
 
             for (int j = 0; j < quietMoveCount; j++)
-                if (quietMoves[j] != m)
-                    update_history(quietMoves[j], -bonus);
+            {
+                Move failed = quietMoves[j];
+
+                if (failed == m)
+                    continue;
+
+                update_history(failed, -bonus);
+
+                Piece piece = pos.piece_at(from_sq(failed));
+
+                update_continuation_history(previousPiece[ply], previousTo[ply], pos.stm, piece, to_sq(failed), -bonus);
+            }
 
             break;
         }
@@ -739,6 +783,8 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
     std::memset(history, 0, sizeof(history));
     std::memset(killers, 0, sizeof(killers));
     std::memset(captureHistory, 0, sizeof(captureHistory));
+    std::memset(continuationHistory, 0, sizeof(continuationHistory));
+    std::fill(std::begin(previousPiece), std::end(previousPiece), NO_PIECE);
 
     MoveList legalMoves;
     generate_legal(pos, legalMoves);
