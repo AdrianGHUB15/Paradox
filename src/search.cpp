@@ -23,7 +23,7 @@ constexpr int MAX_PLY = 128;
 Move finalPV[MAX_PLY];
 Move currentPV[MAX_PLY];
 
-static Move killers[MAX_PLY][2];
+static Move killers[MAX_PLY][3];
 
 static int captureHistory[6][64][6];
 static int history[64][64];
@@ -155,6 +155,9 @@ int move_score(Board& pos, Move m, int ply) {
 
     if (m == killers[ply][1])
         return 19000000;
+
+    if (m == killers[ply][2])
+        return 18000000;
 
     return history[from_sq(m)][to_sq(m)];
 }
@@ -641,6 +644,7 @@ moves_loop:
             {
                 update_history(m, bonus);
 
+                killers[ply][2] = killers[ply][1];
                 killers[ply][1] = killers[ply][0];
                 killers[ply][0] = m;
             }
