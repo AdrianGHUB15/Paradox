@@ -146,8 +146,10 @@ int move_score(Board& pos, Move m, int ply) {
         Piece attacker = pos.piece_at(from_sq(m));
 
         if (victim != NO_PIECE && attacker != NO_PIECE)
+        {
             return 30000000 + PieceValue[victim] * 100 - PieceValue[attacker]
                  + captureHistory[attacker][to_sq(m)][victim] / 4;
+        }
     }
 
     if (m == killers[ply][0])
@@ -635,7 +637,7 @@ moves_loop:
             int bonus = std::min(2048, depth * depth * 16);
 
             if (capture)
-                update_capture_history(pos, m, depth);
+                update_capture_history(pos, m, bonus);
 
             else
             {
