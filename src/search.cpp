@@ -505,7 +505,7 @@ moves_loop:
             }
 
             // Futility Pruning (FP)
-            if (!PvNode && !isCheck && quiet && eval + 120 * depth <= alpha)
+            if (!isCheck && quiet && eval + 120 * depth <= alpha)
             {
                 pos.unmake_move(st);
                 continue;
