@@ -24,6 +24,7 @@ Move finalPV[MAX_PLY];
 Move currentPV[MAX_PLY];
 
 static Move killers[MAX_PLY][2];
+static Move excludedMove[MAX_PLY];
 
 static int captureHistory[6][64][6];
 static int history[64][64];
@@ -357,10 +358,16 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
     Move ttMove  = 0;
     int  ttScore = 0;
 
+    TTData ttData;
+    bool   ttHit = tt_get_entry(pos.hash, ply, ttData);
+
+    if (ttHit)
+        ttMove = ttData.bestMove;
+
     // Transposition Table (TT)
     if (tt_probe(pos.hash, depth, ply, alpha, beta, ttScore, ttMove))
     {
-        if (ply != 0 && !PvNode)
+        if (ply != 0 && !PvNode && excludedMove[ply] == 0)
             return ttScore;
     }
 
@@ -526,6 +533,28 @@ moves_loop:
         // Check Extensions
         if (isCheck)
             extension++;
+
+        // Singular Extensions (SE)
+        if (!rootNode && excludedMove[ply] == 0 && depth >= 6 && ttHit && ttMove != 0
+            && ttData.depth >= depth - 3 && ttData.flag == TT_LOWER && !is_decisive(ttData.score))
+        {
+            int singularBeta = ttData.score - 2 * depth;
+
+            excludedMove[ply] = ttMove;
+
+            int verification =
+              negamax<NonPV>(pos, (depth - 1) / 2, ply, singularBeta - 1, singularBeta, cutNode);
+
+            excludedMove[ply] = 0;
+
+            pvLength[ply] = ply;
+
+            if (interrupted)
+                return 0;
+
+            if (verification < singularBeta)
+                extension++;
+        }
 
         // Late Move Reductions (LMR)
         if (depth >= 3 && moveCount >= 4 && quiet)

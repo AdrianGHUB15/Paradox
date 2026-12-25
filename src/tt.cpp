@@ -192,6 +192,34 @@ store:
     entry.bestMove = bestMove;
 }
 
+bool tt_get_entry(u64 key, int ply, TTData& data) {
+
+    data = {};
+
+    if (!TT || TTSize == 0)
+        return false;
+
+    TTCluster& cluster   = TT[tt_index(key)];
+    u32        signature = tt_signature(key);
+
+    for (int i = 0; i < 3; ++i)
+    {
+        TTEntry& entry = cluster.entries[i];
+
+        if (entry.depth == 0 || get_signature(cluster, i) != signature)
+            continue;
+
+        data.bestMove = entry.bestMove;
+        data.score    = score_from_tt(entry.score, ply);
+        data.depth    = entry.depth;
+        data.flag     = static_cast<TTFlag>(entry.genBound);
+
+        return true;
+    }
+
+    return false;
+}
+
 u16 tt_hashfull() {
     if (!TT || TTSize == 0)
         return 0;
