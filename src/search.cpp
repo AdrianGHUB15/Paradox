@@ -242,7 +242,7 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
     if (ply >= MAX_PLY - 1)
         return evaluate(pos);
 
-    // 50 Move Rule
+    // 50 Move Rule (50MR)
     if (pos.halfmoveClock >= 100)
     {
         if (in_check(pos, pos.stm))
