@@ -536,6 +536,9 @@ moves_loop:
             if (PvNode)
                 reduction--;
 
+            if (history[from_sq(m)][to_sq(m)] > 1000)
+                reduction--;
+
             reduction = std::max(reduction, 0);
         }
 
