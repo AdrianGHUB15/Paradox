@@ -16,6 +16,9 @@ static void set_signature(TTCluster& cluster, int index, u32 signature) {
     cluster.keys[index] = signature;
 }
 
+static constexpr u8 TT_QS_BIT    = 0x80;
+static constexpr u8 TT_FLAG_MASK = 0x03;
+
 static int score_to_tt(int score, int ply) {
     if (score >= MATE - 1000)
         return score + ply;
@@ -98,6 +101,9 @@ bool tt_probe(u64 key, int depth, int ply, int alpha, int beta, int& score, Move
         if (entry.depth == 0 || get_signature(cluster, i) != signature)
             continue;
 
+        if (entry.genBound & TT_QS_BIT)
+            continue;
+
         bestMove = entry.bestMove;
 
         if (entry.depth < depth)
@@ -105,7 +111,7 @@ bool tt_probe(u64 key, int depth, int ply, int alpha, int beta, int& score, Move
 
         int ttScore = score_from_tt(entry.score, ply);
 
-        switch (static_cast<TTFlag>(entry.genBound))
+        switch (static_cast<TTFlag>(entry.genBound & TT_FLAG_MASK))
         {
         case TT_EXACT :
             score = ttScore;
@@ -151,7 +157,7 @@ void tt_store(u64 key, int depth, int ply, int score, TTFlag flag, Move bestMove
         if (entry.depth != 0 && get_signature(cluster, i) == signature)
         {
 
-            if (entry.depth > depth && flag != TT_EXACT)
+            if (!(entry.genBound & TT_QS_BIT) && entry.depth > depth && flag != TT_EXACT)
                 return;
 
             replacement = i;
@@ -207,4 +213,103 @@ u16 tt_hashfull() {
     }
 
     return static_cast<u16>((used * 1000) / (sample * 3));
+}
+
+bool tt_probe_qs(u64 key, int ply, int alpha, int beta, int& score, Move& bestMove) {
+
+    bestMove = 0;
+
+    if (!TT || TTSize == 0)
+        return false;
+
+    TTCluster& cluster   = TT[tt_index(key)];
+    u32        signature = tt_signature(key);
+
+    for (int i = 0; i < 3; ++i)
+    {
+        TTEntry& entry = cluster.entries[i];
+
+        if (entry.depth == 0 || get_signature(cluster, i) != signature
+            || !(entry.genBound & TT_QS_BIT))
+            continue;
+
+        bestMove = entry.bestMove;
+
+        int ttScore = score_from_tt(entry.score, ply);
+
+        switch (static_cast<TTFlag>(entry.genBound & TT_FLAG_MASK))
+        {
+        case TT_EXACT :
+            score = ttScore;
+            return true;
+
+        case TT_LOWER :
+            if (ttScore >= beta)
+            {
+                score = ttScore;
+                return true;
+            }
+            break;
+
+        case TT_UPPER :
+            if (ttScore <= alpha)
+            {
+                score = ttScore;
+                return true;
+            }
+            break;
+        }
+    }
+
+    return false;
+}
+
+void tt_store_qs(u64 key, int ply, int score, TTFlag flag, Move bestMove) {
+
+    if (!TT || TTSize == 0)
+        return;
+
+    TTCluster& cluster   = TT[tt_index(key)];
+    u32        signature = tt_signature(key);
+
+    int replacement = -1;
+
+    // Prefer an existing QS entry for this position.
+    for (int i = 0; i < 3; ++i)
+    {
+        TTEntry& entry = cluster.entries[i];
+
+        if (entry.depth != 0 && get_signature(cluster, i) == signature
+            && (entry.genBound & TT_QS_BIT))
+        {
+            replacement = i;
+            break;
+        }
+    }
+
+    // Otherwise use an empty slot.
+    if (replacement == -1)
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            if (cluster.entries[i].depth == 0)
+            {
+                replacement = i;
+                break;
+            }
+        }
+    }
+
+    // Never evict a main-search entry just for a QS result.
+    if (replacement == -1)
+        return;
+
+    TTEntry& entry = cluster.entries[replacement];
+
+    set_signature(cluster, replacement, signature);
+
+    entry.depth    = 1;
+    entry.genBound = TT_QS_BIT | static_cast<u8>(flag);
+    entry.score    = static_cast<i16>(score_to_tt(score, ply));
+    entry.bestMove = bestMove;
 }

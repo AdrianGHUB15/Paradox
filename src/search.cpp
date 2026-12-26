@@ -226,7 +226,6 @@ void print_info(int         depth,
     printf("\n");
     fflush(stdout);
 }
-
 template<NodeType nodeType>
 int qsearch(Board& pos, int alpha, int beta, int ply) {
 
@@ -240,7 +239,10 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
         return 0;
     }
 
-    // 50 Move Rule (50MR)
+    if (ply >= MAX_PLY - 1)
+        return evaluate(pos);
+
+    // 50 Move Rule
     if (pos.halfmoveClock >= 100)
     {
         if (in_check(pos, pos.stm))
@@ -255,11 +257,30 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
         return 0;
     }
 
+    int originalAlpha = alpha;
+
+    bool inCheck = in_check(pos, pos.stm);
+
+    // TT probe
+    Move ttMove  = 0;
+    int  ttScore = 0;
+
+    if (tt_probe_qs(pos.hash, ply, alpha, beta, ttScore, ttMove) && !PvNode)
+        return ttScore;
+
+    int  bestScore = -VALUE_INFINITE;
+    Move bestMove  = 0;
+
     // Stand Pat
     int standPat = evaluate(pos);
 
-    if (standPat >= beta)
+    if (standPat >= beta)     
+    {
+        tt_store_qs(pos.hash, ply, standPat, TT_LOWER, 0);
         return beta;
+    }
+
+    bestScore = standPat;
 
     if (standPat > alpha)
         alpha = standPat;
@@ -267,15 +288,25 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
     MoveList list;
     generate_legal(pos, list);
 
-    for (int i = 0; i < list.size; i++)
+    if (list.size == 0)
     {
+        if (inCheck)
+            return -MATE + ply;
 
+        TTFlag flag = bestScore <= originalAlpha ? TT_UPPER : TT_EXACT;
+        tt_store_qs(pos.hash, ply, bestScore, flag, 0);
+
+        return bestScore;
+    }
+
+    for (int i = 0; i < list.size; ++i)
+    {
         Move m = list.moves[i];
 
         if (!is_capture(m))
             continue;
 
-        // Static Exchange Evaluation (SEE)
+        // Static Exchange Evaluation (SEE) pruning
         if (see(pos, m) < -50)
             continue;
 
@@ -289,15 +320,29 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
         if (interrupted)
             return 0;
 
-        if (score >= beta)
-            return beta;
+        if (score > bestScore)
+        {
+            bestScore = score;
+            bestMove  = m;
+        }
 
         if (score > alpha)
             alpha = score;
+
+        if (alpha >= beta)
+        {
+            tt_store_qs(pos.hash, ply, score, TT_LOWER, m);
+            break;
+        }
     }
 
-    return alpha;
+    TTFlag flag = bestScore <= originalAlpha ? TT_UPPER : TT_EXACT;
+
+    tt_store_qs(pos.hash, ply, bestScore, flag, bestMove);
+
+    return bestScore;
 }
+
 template<NodeType nodeType>
 int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
 
