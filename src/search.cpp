@@ -497,6 +497,14 @@ moves_loop:
 
         if (!rootNode && !is_loss(bestScore))
         {
+
+            // Late Move Pruning (LMP)
+            if (!PvNode && !isCheck && moveCount >= 3 + depth * depth && depth <= 4 && quiet)
+            {
+                pos.unmake_move(st);
+                continue;
+            }
+
             // History Pruning (HP)
             if (!PvNode && !isCheck && depth <= 4 && quiet && history[from_sq(m)][to_sq(m)] < -750)
             {
