@@ -370,7 +370,7 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
     if (inCheck)
         goto moves_loop;
 
-    if (depth >= 6 && !ttMove && !rootNode)
+    if (depth >= 6 && !ttMove && !rootNode && !allNode)
         depth--;
 
     // Reverse Futility Pruning (RFP)
