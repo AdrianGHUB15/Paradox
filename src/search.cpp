@@ -74,12 +74,6 @@ static std::unordered_map<Move, u64> rootMoveEffort;
 
 std::chrono::steady_clock::time_point startTime;
 
-
-static void sort_root_moves() {
-    std::stable_sort(rootMoves.begin(), rootMoves.end(),
-                     [](const RootMove& a, const RootMove& b) { return a.score > b.score; });
-}
-
 u64 elapsed_ms() {
     return static_cast<u64>(std::chrono::duration_cast<std::chrono::milliseconds>(
                               std::chrono::steady_clock::now() - startTime)
@@ -498,14 +492,14 @@ moves_loop:
         if (!rootNode && !is_loss(bestScore))
         {
             // History Pruning (HP)
-            if (!PvNode && !isCheck && depth <= 4 && quiet && history[from_sq(m)][to_sq(m)] < -750)
+            if (!PvNode && depth <= 4 && quiet && history[from_sq(m)][to_sq(m)] < -750)
             {
                 pos.unmake_move(st);
                 continue;
             }
 
             // Futility Pruning (FP)
-            if (!PvNode && !isCheck && quiet && eval + 120 * depth <= alpha)
+            if (!PvNode && quiet && eval + 120 * depth <= alpha)
             {
                 pos.unmake_move(st);
                 continue;
@@ -834,7 +828,6 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
                                    tt_hashfull(), pvTable[0], pvLength[0], "upperbound", pvIdx + 1);
 
                     alpha = std::max(-VALUE_INFINITE, alpha - window);
-                    window *= 2;
                 }
                 else if (score >= beta)
                 {
@@ -843,10 +836,11 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
                                    tt_hashfull(), pvTable[0], pvLength[0], "lowerbound", pvIdx + 1);
 
                     beta = std::min(VALUE_INFINITE, beta + window);
-                    window *= 2;
                 }
                 else
                     break;
+
+                window *= 2;
             }
 
             if (interrupted)
@@ -855,7 +849,9 @@ Move search_bestmove(Board& pos, const SearchLimits& limits) {
             rootMoves[pvIdx].score    = score;
             rootMoves[pvIdx].seldepth = seldepth;
 
-            sort_root_moves();
+            std::stable_sort(
+              rootMoves.begin(), rootMoves.end(),
+              [](const RootMove& a, const RootMove& b) { return a.score > b.score; });
 
             for (auto& rm : rootMoves)
             {
