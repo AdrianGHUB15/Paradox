@@ -488,6 +488,21 @@ moves_loop:
 
         u64 moveNodesStart = nodes;
 
+        // Static Exchange Evaluation (SEE) Pruning
+        if (!rootNode && !PvNode && capture && !promotion && !is_loss(bestScore))
+        {
+            Piece attacker = pos.piece_at(from_sq(m));
+            Piece victim   = is_ep(m) ? PAWN : pos.piece_at(to_sq(m));
+
+            if (attacker != NO_PIECE && victim != NO_PIECE)
+            {
+                int margin   = 100 * depth;
+
+                if (see(pos, m) <= -margin)
+                    continue;
+            }
+        }
+
         State st;
         pos.make_move(m, st);
 
