@@ -153,6 +153,17 @@ int move_score(Board& pos, Move m, int ply) {
     return history[from_sq(m)][to_sq(m)];
 }
 
+static int qs_move_score(const Board& pos, Move m) {
+    Piece victim   = is_ep(m) ? PAWN : pos.piece_at(to_sq(m));
+    Piece attacker = pos.piece_at(from_sq(m));
+
+    if (victim == NO_PIECE || attacker == NO_PIECE)
+        return 0;
+
+    return PieceValue[victim] * 100 - PieceValue[attacker]
+         + captureHistory[attacker][to_sq(m)][victim] / 4;
+}
+
 bool is_win(int score) { return score >= MATE - 1000; }
 
 bool is_loss(int score) { return score <= -MATE + 1000; }
@@ -261,13 +272,37 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
     MoveList list;
     generate_legal(pos, list);
 
+    // Collect captures at the front of the move list
+    int captureCount = 0;
+
     for (int i = 0; i < list.size; i++)
     {
-
         Move m = list.moves[i];
 
-        if (!is_capture(m))
-            continue;
+        if (is_capture(m))
+            list.moves[captureCount++] = m;
+    }
+
+    // QS Move Ordering: stable insertion sort
+    for (int i = 1; i < captureCount; i++)
+    {
+        Move m     = list.moves[i];
+        int  score = qs_move_score(pos, m);
+
+        int j = i;
+
+        while (j > 0 && qs_move_score(pos, list.moves[j - 1]) < score)
+        {
+            list.moves[j] = list.moves[j - 1];
+            j--;
+        }
+
+        list.moves[j] = m;
+    }
+
+    for (int i = 0; i < captureCount; i++)
+    {
+        Move m = list.moves[i];
 
         // Static Exchange Evaluation (SEE)
         if (see(pos, m) < -50)
