@@ -361,6 +361,9 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
     int  eval    = evaluate(pos);
     bool inCheck = in_check(pos, pos.stm);
 
+    if (depth >= 4 && !ttMove)
+        depth--;
+
     if (inCheck)
         goto moves_loop;
 
