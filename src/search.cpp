@@ -407,6 +407,10 @@ int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
     if (!PvNode && !rootNode && !is_decisive(alpha) && eval + 250 * depth <= alpha)
         return qsearch<NonPV>(pos, alpha, beta, ply);
 
+    // Internal Iterative Reductions
+    if (PvNode && depth >= 8 && !ttMove)
+        depth--;
+
 moves_loop:
 
     int bestScore = -VALUE_INFINITE;
