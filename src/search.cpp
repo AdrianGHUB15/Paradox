@@ -250,7 +250,8 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
     }
 
     // Stand Pat
-    int standPat = evaluate(pos);
+    int standPat  = evaluate(pos);
+    int bestScore = standPat;
 
     if (standPat >= beta)
         return beta;
@@ -263,7 +264,6 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
 
     for (int i = 0; i < list.size; i++)
     {
-
         Move m = list.moves[i];
 
         if (!is_capture(m))
@@ -283,6 +283,9 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
         if (interrupted)
             return 0;
 
+        if (score > bestScore)
+            bestScore = score;
+
         if (score >= beta)
             return beta;
 
@@ -290,8 +293,9 @@ int qsearch(Board& pos, int alpha, int beta, int ply) {
             alpha = score;
     }
 
-    return alpha;
+    return bestScore;
 }
+
 template<NodeType nodeType>
 int negamax(Board& pos, int depth, int ply, int alpha, int beta, bool cutNode) {
 
